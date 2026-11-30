@@ -165,7 +165,7 @@ Søknader with other types or statuses are acknowledged and ignored (`behandleSo
    and logs the reason:
    1. `avsluttet_mottatt IS NULL` → `IKKE_MOTTATT_AVSLUTTET`.
    2. `sendt_avsluttet IS NOT NULL` → `SENDT_PAA_VEGNE_AV_STOPP`.
-   3. `arbeidssokerperiode_id == Periode.id` → `ALLEREDE_RESTARTET`.
+   3. `arbeidssokerregisterperiode_id == Periode.id` → `ALLEREDE_RESTARTET`.
    4. `vedtaksperiode_tom` is older than 4 months → `VEDTAKSPERIODE_FOR_GAMMEL`.
 4. `ArbeidssokerperiodeService.restartArbeidssokerperiode` updates the row: `arbeidssokerperiode_id = Periode.id`,
    `sendt_paavegneav = now`, `avsluttet_mottatt = null`, `avsluttet_tidspunkt = null`.
@@ -186,7 +186,8 @@ Søknader with other types or statuses are acknowledged and ignored (`behandleSo
 **Steps:**
 
 1. `ArbeidssokerperiodeListener.listen` calls `ArbeidssokerperiodeService.behandlePeriode` (transaction start).
-2. `ArbeidssokerperiodeService.behandleAvsluttetPeriode` reads all rows with `arbeidssokerperiode_id = Periode.id`.
+2. `ArbeidssokerperiodeRepository.findByArbeidssokerregisterperiodeId` reads all rows with
+   `arbeidssokerregisterperiode_id = Periode.id`.
 3. `ArbeidssokerperiodeService` keeps rows with `avsluttet_mottatt IS NULL`.
 4. For each row, `avsluttArbeidssokerperiode` updates `avsluttet_mottatt = now` and
    `avsluttet_tidspunkt = Periode.avsluttet.tidspunkt`.
@@ -283,6 +284,12 @@ saved row in place.
 
 The database is PostgreSQL (Cloud SQL) with Flyway migrations in `src/main/resources/db/migration`. Access goes
 through Spring Data JDBC `CrudRepository` interfaces.
+
+Registry period reads use `Arbeidssokerperiode.arbeidssokerregisterperiodeId`.
+Writes still set `arbeidssokerperiodeId`. `ArbeidssokerregisterperiodeIdCallback` copies it to
+`arbeidssokerregisterperiodeId` before each insert and update.
+`ArbeidssokerperiodeResponse` uses the JSON field name `arbeidssokerregisterperiodeId`.
+Request fields and `PeriodebekreftelseResponse.arbeidssokerperiodeId` keep their names.
 
 | Table / entity                                                         | What it holds                                                                                                                                                         | Written by                                     | Read by                     | Deleted by |
 |------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------|-----------------------------|------------|

@@ -113,7 +113,7 @@ fun Arbeidssokerperiode.tilPaaVegneAvStartMelding(graceMS: Long) =
                 "Mangler arbeidssøkerperiodeId for vedtaksperiode: $vedtaksperiodeId."
             },
         arbeidssokerregisterPeriodeId =
-            checkNotNull(arbeidssokerperiodeId) {
+            checkNotNull(arbeidssokerregisterperiodeId) {
                 "Mangler periodeId i arbeidssøkerregisteret for arbeidssøkerperiode: $id med vedtaksperiode: $vedtaksperiodeId."
             },
         graceMS = graceMS,

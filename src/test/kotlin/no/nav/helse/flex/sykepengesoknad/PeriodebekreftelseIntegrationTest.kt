@@ -50,6 +50,10 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
     @Test
     fun `Søknad hvor bruker vil fortsett å være arbeidssøker`() {
         val lagretPeriode = lagreArbeidssokerperiode()
+        jdbcTemplate.update(
+            "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = NULL WHERE id = ?",
+            lagretPeriode.id,
+        )
 
         val fortsattArbeidssoker = true
         val inntektUnderveis = false
@@ -69,6 +73,10 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
     @Test
     fun `Søknad hvor bruker ikke vil fortsett å være arbeidssøker`() {
         val lagretPeriode = lagreArbeidssokerperiode()
+        jdbcTemplate.update(
+            "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = NULL WHERE id = ?",
+            lagretPeriode.id,
+        )
 
         val fortsattArbeidssoker = false
         val inntektUnderveis = false

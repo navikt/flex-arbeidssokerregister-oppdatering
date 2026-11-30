@@ -11,6 +11,13 @@ import java.time.LocalDate
 
 class PaaVegneAvStartMeldingMappingTest {
     @Test
+    fun `Startmelding bruker arbeidssokerregisterperiodeId når feltene er ulike`() {
+        val periode = lagArbeidssokerperiode()
+
+        periode.tilPaaVegneAvStartMelding(0L).arbeidssokerregisterPeriodeId shouldBe periode.arbeidssokerregisterperiodeId
+    }
+
+    @Test
     fun `Startmelding uten lagret arbeidssøkerperiodeId feiler`() {
         val periode = lagArbeidssokerperiode().copy(id = null)
 
@@ -37,7 +44,7 @@ class PaaVegneAvStartMeldingMappingTest {
 
     @Test
     fun `Startmelding uten periodeId i arbeidssøkerregisteret feiler`() {
-        val periode = lagArbeidssokerperiode().copy(arbeidssokerperiodeId = null)
+        val periode = lagArbeidssokerperiode().copy(arbeidssokerregisterperiodeId = null)
 
         val exception =
             assertThrows<IllegalStateException> {
@@ -57,6 +64,7 @@ class PaaVegneAvStartMeldingMappingTest {
             vedtaksperiodeTom = LocalDate.of(2025, 1, 31),
             opprettet = Instant.parse("2025-01-01T00:00:00Z"),
             kafkaRecordKey = 1000L,
-            arbeidssokerperiodeId = "registerperiode-id",
+            arbeidssokerperiodeId = "gammel-registerperiode-id",
+            arbeidssokerregisterperiodeId = "registerperiode-id",
         )
 }
