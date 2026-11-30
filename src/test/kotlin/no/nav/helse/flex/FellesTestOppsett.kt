@@ -40,6 +40,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.testcontainers.kafka.KafkaContainer
 import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
@@ -103,6 +104,9 @@ abstract class FellesTestOppsett {
 
     @Autowired
     lateinit var server: MockOAuth2Server
+
+    @Autowired
+    lateinit var jdbcTemplate: JdbcTemplate
 
     @BeforeAll
     fun subscribeToTopics() {
