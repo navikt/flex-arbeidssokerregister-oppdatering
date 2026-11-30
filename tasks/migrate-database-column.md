@@ -75,8 +75,8 @@ Replace ⬜ with ✅ when a step is done.
 | 3    | Add the new field                                   | ✅      |
 | 4    | Write to both columns                               | ✅      |
 | 5    | Deploy: rows have the same value in both columns    | ✅      |
-| 6    | Migration: copy old values to the new column        | ⬜      |
-| 7    | Deploy: all values are the same                     | ⬜      |
+| 6    | Migration: copy old values to the new column        | ✅      |
+| 7    | Deploy: all values are the same                     | ✅      |
 | 8    | Read from the new column                            | ⬜      |
 | 9    | Deploy: the flows work as before                    | ⬜      |  
 | 10   | Remove the old field                                | ⬜      |

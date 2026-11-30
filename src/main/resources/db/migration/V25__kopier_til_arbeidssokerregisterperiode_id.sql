@@ -1,0 +1,3 @@
+UPDATE arbeidssokerperiode
+SET arbeidssokerregisterperiode_id = arbeidssokerperiode_id
+WHERE arbeidssokerregisterperiode_id IS DISTINCT FROM arbeidssokerperiode_id;
