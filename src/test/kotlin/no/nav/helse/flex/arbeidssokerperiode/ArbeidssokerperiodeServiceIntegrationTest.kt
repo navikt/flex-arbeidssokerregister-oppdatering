@@ -62,6 +62,25 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
         }
 
         @Test
+        fun `Avslutter arbeidssøkerperiode med samme periode lagret uten arbeidssokerregisterperiodeId`() {
+            val lagret = lagreArbeidssokerperiode()
+            jdbcTemplate.update(
+                "UPDATE arbeidssokerperiode SET arbeidssokerregisterperiode_id = NULL WHERE id = ?",
+                lagret.id,
+            )
+
+            behandleAvsluttetPeriode(arbeidssokerregisterperiodeId)
+
+            hentArbeidssokerperiode(lagret.id!!).also {
+                it.arbeidssokerperiodeId shouldBe arbeidssokerregisterperiodeId
+                it.arbeidssokerregisterperiodeId shouldBe arbeidssokerregisterperiodeId
+                it.avsluttetMottatt.shouldNotBeNull()
+            }
+
+            verifiserStartStoppMelding(StartStop.STOPP, avsluttetTidspunkt)
+        }
+
+        @Test
         fun `Avslutter ikke arbeidssøkerperiode to ganger når samme periode mottas på nytt`() {
             lagreArbeidssokerperiode()
 
@@ -117,6 +136,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
 
             hentArbeidssokerperiode(avsluttetArbeidssokerperiode.id!!).also {
                 it.arbeidssokerperiodeId shouldBe nyArbeidssokerregisterperiodeId
+                it.arbeidssokerregisterperiodeId shouldBe nyArbeidssokerregisterperiodeId
                 it.avsluttetMottatt.shouldBeNull()
                 it.avsluttetTidspunkt.shouldBeNull()
                 it.sendtAvsluttet.shouldBeNull()

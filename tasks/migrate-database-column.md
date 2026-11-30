@@ -9,7 +9,7 @@ The name of the column and the field is therefore ambiguous.
 
 ## Goal
 
-- Column: `arbeidssokerperiode.arbeidssokerregisterperiode_id`.""
+- Column: `arbeidssokerperiode.arbeidssokerregisterperiode_id`.
 - Field: `Arbeidssokerperiode.arbeidssokerregisterperiodeId`.
 - The application must respond to traffic during the full migration.
 
@@ -44,7 +44,8 @@ Each deploy must work with the schema of the previous phase and of the next phas
    to `findByArbeidssokerregisterperiodeId`. Do not change the writes.
 9. Deploy the application. Expected result: Flow A, D, E and F in `documentation/application-architecture.md` work
    as before.
-10. Remove the field `Arbeidssokerperiode.arbeidssokerperiodeId`. The application then stops writes to the old column.
+10. Remove the field `Arbeidssokerperiode.arbeidssokerperiodeId` and `ArbeidssokerregisterperiodeIdCallback`.
+    The application then stops writes to the old column.
 11. Deploy the application. Expected result: the application runs without errors. Inserts work, because the old
     column is nullable.
 12. Create a Flyway migration that drops the index `arbeidssokerperiode_arbeidssokerperiode_id_idx` and the column
@@ -59,6 +60,9 @@ Each deploy must work with the schema of the previous phase and of the next phas
 - Use an uppercase `V` in the file name. Flyway does not run files with a lowercase `v`.
 - Do not change existing migrations. Flyway validates the checksums at startup.
 - To roll back, deploy the previous phase again. This works until step 13, because both columns exist until then.
+- Step 4 uses a Spring Data JDBC `BeforeConvertCallback` (`ArbeidssokerregisterperiodeIdCallback`). It copies
+  `arbeidssokerperiodeId` to `arbeidssokerregisterperiodeId` before each insert and update. Reason: one place covers
+  all save sites.
 
 ## Progress
 
@@ -67,10 +71,10 @@ Replace ⬜ with ✅ when a step is done.
 | Step | Task                                                | Status |
 |------|-----------------------------------------------------|--------|
 | 1    | Migration: add the new column and index             | ✅      |
-| 2    | Deploy: the new column and index exist              | ⬜      |
-| 3    | Add the new field                                   | ⬜      |
-| 4    | Write to both columns                               | ⬜      |
-| 5    | Deploy: rows have the same value in both columns    | ⬜      |
+| 2    | Deploy: the new column and index exist              | ✅      |
+| 3    | Add the new field                                   | ✅      |
+| 4    | Write to both columns                               | ✅      |
+| 5    | Deploy: rows have the same value in both columns    | ✅      |
 | 6    | Migration: copy old values to the new column        | ⬜      |
 | 7    | Deploy: all values are the same                     | ⬜      |
 | 8    | Read from the new column                            | ⬜      |
