@@ -66,7 +66,7 @@ Replace ⬜ with ✅ when a step is done.
 
 | Step | Task                                                | Status |
 |------|-----------------------------------------------------|--------|
-| 1    | Migration: add the new column and index             | ⬜      |
+| 1    | Migration: add the new column and index             | ✅      |
 | 2    | Deploy: the new column and index exist              | ⬜      |
 | 3    | Add the new field                                   | ⬜      |
 | 4    | Write to both columns                               | ⬜      |
@@ -74,7 +74,7 @@ Replace ⬜ with ✅ when a step is done.
 | 6    | Migration: copy old values to the new column        | ⬜      |
 | 7    | Deploy: all values are the same                     | ⬜      |
 | 8    | Read from the new column                            | ⬜      |
-| 9    | Deploy: the flows work as before                    | ⬜      |
+| 9    | Deploy: the flows work as before                    | ⬜      |  
 | 10   | Remove the old field                                | ⬜      |
 | 11   | Deploy: the application runs without errors         | ⬜      |
 | 12   | Migration: drop the old index and column            | ⬜      |
