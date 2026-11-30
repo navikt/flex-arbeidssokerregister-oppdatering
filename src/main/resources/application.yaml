@@ -1,6 +1,8 @@
 server:
   port: 8080
   shutdown: graceful
+  tomcat:
+    max-locale-count: -1
 
 spring:
   main.banner-mode: 'off'
