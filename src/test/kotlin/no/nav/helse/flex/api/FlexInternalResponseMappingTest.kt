@@ -12,6 +12,23 @@ import java.time.LocalDate
 
 class FlexInternalResponseMappingTest {
     @Test
+    fun `Arbeidssøkerperioderespons bruker arbeidssokerregisterperiodeId`() {
+        val periode =
+            Arbeidssokerperiode(
+                id = "arbeidssokerperiode-id",
+                fnr = FNR,
+                vedtaksperiodeId = VEDTAKSPERIODE_ID,
+                vedtaksperiodeFom = LocalDate.of(2025, 1, 1),
+                vedtaksperiodeTom = LocalDate.of(2025, 1, 31),
+                opprettet = Instant.parse("2025-01-01T00:00:00Z"),
+                arbeidssokerperiodeId = "gammel-registerperiode-id",
+                arbeidssokerregisterperiodeId = "registerperiode-id",
+            )
+
+        periode.tilArbeidssokerperiodeResponse(emptyList()).arbeidssokerregisterperiodeId shouldBe "registerperiode-id"
+    }
+
+    @Test
     fun `Arbeidssøkerperioderespons uten lagret id feiler`() {
         val periode =
             Arbeidssokerperiode(

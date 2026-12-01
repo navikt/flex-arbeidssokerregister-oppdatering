@@ -62,19 +62,18 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
         }
 
         @Test
-        fun `Avslutter arbeidssøkerperiode med samme periode lagret uten arbeidssokerregisterperiodeId`() {
+        fun `Avslutter arbeidssøkerperiode med samme periode lagret uten arbeidssokerperiodeId`() {
             val lagret = lagreArbeidssokerperiode()
             jdbcTemplate.update(
-                "UPDATE arbeidssokerperiode SET arbeidssokerregisterperiode_id = NULL WHERE id = ?",
+                "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = NULL WHERE id = ?",
                 lagret.id,
             )
 
             behandleAvsluttetPeriode(arbeidssokerregisterperiodeId)
 
             hentArbeidssokerperiode(lagret.id!!).also {
-                it.arbeidssokerperiodeId shouldBe arbeidssokerregisterperiodeId
-                it.arbeidssokerregisterperiodeId shouldBe arbeidssokerregisterperiodeId
                 it.avsluttetMottatt.shouldNotBeNull()
+                it.avsluttetTidspunkt shouldBe avsluttetTidspunkt
             }
 
             verifiserStartStoppMelding(StartStop.STOPP, avsluttetTidspunkt)
@@ -98,7 +97,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
         fun `Avslutter ikke når arbeidssøkerperiode med samme periode ikke finnes`() {
             behandleAvsluttetPeriode(UUID.randomUUID().toString())
 
-            arbeidssokerperiodeRepository.findByArbeidssokerperiodeId(arbeidssokerregisterperiodeId).shouldBeEmpty()
+            arbeidssokerperiodeRepository.findByArbeidssokerregisterperiodeId(arbeidssokerregisterperiodeId).shouldBeEmpty()
         }
 
         @Test
@@ -109,7 +108,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
 
             behandleAvsluttetPeriode(arbeidssokerregisterperiodeId)
 
-            arbeidssokerperiodeRepository.findByArbeidssokerperiodeId(arbeidssokerregisterperiodeId).also {
+            arbeidssokerperiodeRepository.findByArbeidssokerregisterperiodeId(arbeidssokerregisterperiodeId).also {
                 it shouldHaveSize 2
                 it.forEach { arbeidssokerperiode ->
                     arbeidssokerperiode.avsluttetMottatt!! `should be within seconds of` (1 to Instant.now())
@@ -187,7 +186,11 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
 
         @Test
         fun `Restarter ikke når periode er den samme som avsluttet arbeidssøkerperiode har`() {
-            lagreAvsluttetArbeidssokerperiode()
+            val lagret = lagreAvsluttetArbeidssokerperiode()
+            jdbcTemplate.update(
+                "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = NULL WHERE id = ?",
+                lagret.id,
+            )
 
             behandleStartetPeriode(arbeidssokerregisterperiodeId)
 
@@ -337,7 +340,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
     private fun hentArbeidssokerperiode(id: String): Arbeidssokerperiode = arbeidssokerperiodeRepository.findById(id).get()
 
     private fun hentArbeidssokerperiodeMedPeriodeId(arbeidssokerregisterperiodeId: String): Arbeidssokerperiode =
-        arbeidssokerperiodeRepository.findByArbeidssokerperiodeId(arbeidssokerregisterperiodeId).single()
+        arbeidssokerperiodeRepository.findByArbeidssokerregisterperiodeId(arbeidssokerregisterperiodeId).single()
 
     private fun verifiserStartStoppMelding(
         operation: StartStop,

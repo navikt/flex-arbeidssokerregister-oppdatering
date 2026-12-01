@@ -74,6 +74,7 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
 
     @Test
     fun `Returnerer arbeidssokerperiode uten periodebekreftelser`() {
+        val arbeidssokerregisterperiodeId = UUID.randomUUID().toString()
         arbeidssokerperiodeRepository.save(
             Arbeidssokerperiode(
                 fnr = FNR,
@@ -81,10 +82,17 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
                 vedtaksperiodeFom = LocalDate.now().minusMonths(1),
                 vedtaksperiodeTom = LocalDate.now().plusMonths(2),
                 opprettet = Instant.now(),
+                arbeidssokerperiodeId = arbeidssokerregisterperiodeId,
             ),
         )
 
-        objectMapper.readValue<FlexInternalResponse>(hentArbeidssokerperioder()).also { flexInternalResponse ->
+        val response = hentArbeidssokerperioder()
+        objectMapper.readTree(response)["arbeidssokerperioder"][0].also {
+            it["arbeidssokerregisterperiodeId"].asString() shouldBe arbeidssokerregisterperiodeId
+            it.has("arbeidssokerperiodeId") shouldBe false
+        }
+
+        objectMapper.readValue<FlexInternalResponse>(response).also { flexInternalResponse ->
             flexInternalResponse.arbeidssokerperioder.single().also {
                 it.vedtaksperiodeId shouldBe vedtaksperiodeId
                 it.periodebekreftelser.size shouldBe 0
@@ -131,7 +139,7 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
             vedtaksperiodeTom = LocalDate.now().plusMonths(2),
             opprettet = arbeidssokerperiodeOpprettet,
             kafkaRecordKey = 1L,
-            arbeidssokerperiodeId = arbeidssokerregisterPeriodeId,
+            arbeidssokerregisterperiodeId = arbeidssokerregisterPeriodeId,
             sendtPaaVegneAv = sendtPaaVegneAv,
             avsluttetMottatt = avsluttetMottatt,
             avsluttetTidspunkt = avsluttetTidspunkt,
@@ -144,7 +152,7 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
             it.vedtaksperiodeFom shouldBe LocalDate.now().minusMonths(1)
             it.vedtaksperiodeTom shouldBe LocalDate.now().plusMonths(2)
             it.opprettet shouldBe arbeidssokerperiodeOpprettet
-            it.arbeidssokerperiodeId shouldBe arbeidssokerregisterPeriodeId
+            it.arbeidssokerregisterperiodeId shouldBe arbeidssokerregisterPeriodeId
             it.sendtPaaVegneAv shouldBe sendtPaaVegneAv
             it.avsluttetMottatt shouldBe avsluttetMottatt
             it.avsluttetTidspunkt shouldBe avsluttetTidspunkt
@@ -279,6 +287,7 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
 
         arbeidssokerperiodeRepository.findById(lagretArbeidssokerperiode.id).get().also {
             it.arbeidssokerperiodeId shouldBe newArbeidssokerperiodeId
+            it.arbeidssokerregisterperiodeId shouldBe newArbeidssokerperiodeId
         }
 
         paaVegneAvConsumer.waitForRecords(1).single().also {

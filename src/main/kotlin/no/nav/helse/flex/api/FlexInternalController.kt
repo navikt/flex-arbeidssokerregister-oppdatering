@@ -88,9 +88,9 @@ class FlexInternalController(
                 .findByIdOrNull(request.id) ?: return ResponseEntity.notFound().build()
 
         val oppdatertArbeidssokerperiode =
-            arbeidssokerperiode.copy(arbeidssokerperiodeId = request.arbeidssokerperiodeId.trim()).also {
-                arbeidssokerperiodeRepository.save(it)
-            }
+            arbeidssokerperiodeRepository.save(
+                arbeidssokerperiode.copy(arbeidssokerperiodeId = request.arbeidssokerperiodeId.trim()),
+            )
 
         sykepengesoknadService.sendPaaVegneAvStartMelding(
             oppdatertArbeidssokerperiode,
@@ -147,7 +147,7 @@ fun Arbeidssokerperiode.tilArbeidssokerperiodeResponse(periodebekreftelser: List
         vedtaksperiodeFom = this.vedtaksperiodeFom,
         vedtaksperiodeTom = this.vedtaksperiodeTom,
         opprettet = this.opprettet,
-        arbeidssokerperiodeId = this.arbeidssokerperiodeId,
+        arbeidssokerregisterperiodeId = this.arbeidssokerregisterperiodeId,
         sendtPaaVegneAv = this.sendtPaaVegneAv,
         avsluttetMottatt = this.avsluttetMottatt,
         avsluttetTidspunkt = this.avsluttetTidspunkt,
@@ -163,7 +163,7 @@ data class ArbeidssokerperiodeResponse(
     val vedtaksperiodeFom: LocalDate,
     val vedtaksperiodeTom: LocalDate,
     val opprettet: Instant,
-    val arbeidssokerperiodeId: String? = null,
+    val arbeidssokerregisterperiodeId: String? = null,
     val sendtPaaVegneAv: Instant? = null,
     val avsluttetMottatt: Instant? = null,
     val avsluttetTidspunkt: Instant? = null,

@@ -174,7 +174,7 @@ class SykepengesoknadService(
             "Behandlet søknad: ${soknad.id} med " +
                 "vedtaksperiode: ${soknad.friskTilArbeidVedtakId} for " +
                 "arbeidssøkerperiode: ${arbeidssokerperiode.id} og periode i " +
-                "arbeidssøkerregisteret: ${arbeidssokerperiode.arbeidssokerperiodeId}.",
+                "arbeidssøkerregisteret: ${arbeidssokerperiode.arbeidssokerregisterperiodeId}.",
         )
     }
 
@@ -205,7 +205,7 @@ class SykepengesoknadService(
                             "vedtaksperiode: ${arbeidssokerperiode.vedtaksperiodeId}."
                     },
                 arbeidssokerregisterPeriodeId =
-                    checkNotNull(arbeidssokerperiode.arbeidssokerperiodeId) {
+                    checkNotNull(arbeidssokerperiode.arbeidssokerregisterperiodeId) {
                         "Mangler periodeId i arbeidssøkerregisteret for søknad: ${sykepengesoknadDTO.id} med " +
                             "arbeidssøkerperiode: ${arbeidssokerperiode.id}."
                     },
@@ -237,7 +237,7 @@ class SykepengesoknadService(
                         "Mangler arbeidssøkerperiodeId for vedtaksperiode: ${arbeidssokerperiode.vedtaksperiodeId}."
                     },
                 arbeidssokerregisterPeriodeId =
-                    checkNotNull(arbeidssokerperiode.arbeidssokerperiodeId) {
+                    checkNotNull(arbeidssokerperiode.arbeidssokerregisterperiodeId) {
                         "Mangler periodeId i arbeidssøkerregisteret for arbeidssøkerperiode: ${arbeidssokerperiode.id} med " +
                             "vedtaksperiode: ${arbeidssokerperiode.vedtaksperiodeId}."
                     },

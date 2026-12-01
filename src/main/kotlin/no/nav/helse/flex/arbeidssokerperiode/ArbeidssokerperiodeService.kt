@@ -56,7 +56,7 @@ class ArbeidssokerperiodeService(
                         "restarter ikke arbeidssøkerperiode: ${sisteArbeidssokerperiode.id} for " +
                         "vedtaksperiode: ${sisteArbeidssokerperiode.vedtaksperiodeId} med " +
                         "vedtaksperiode.tom: ${sisteArbeidssokerperiode.vedtaksperiodeTom} og eksisterende periode i " +
-                        "arbeidssøkerregisteret: ${sisteArbeidssokerperiode.arbeidssokerperiodeId}. " +
+                        "arbeidssøkerregisteret: ${sisteArbeidssokerperiode.arbeidssokerregisterperiodeId}. " +
                         "Årsak: $aarsak - ${aarsak.beskrivelse}",
                 )
                 null
@@ -93,14 +93,14 @@ class ArbeidssokerperiodeService(
         log.info(
             "Restartet arbeidssøkerperiode: ${restartetArbeidssokerperiode.id} for " +
                 "vedtaksperiode: ${restartetArbeidssokerperiode.vedtaksperiodeId}. Byttet periode i " +
-                "arbeidssøkerregisteret fra: ${arbeidssokerperiode.arbeidssokerperiodeId} " +
-                "til: ${restartetArbeidssokerperiode.arbeidssokerperiodeId}.",
+                "arbeidssøkerregisteret fra: ${arbeidssokerperiode.arbeidssokerregisterperiodeId} " +
+                "til: ${restartetArbeidssokerperiode.arbeidssokerregisterperiodeId}.",
         )
     }
 
     private fun behandleAvsluttetPeriode(arbeidssokerregisterPeriode: Periode) {
         arbeidssokerperiodeRepository
-            .findByArbeidssokerperiodeId(arbeidssokerregisterPeriode.id.toString())
+            .findByArbeidssokerregisterperiodeId(arbeidssokerregisterPeriode.id.toString())
             .filter { it.avsluttetMottatt == null }
             .forEach { avsluttArbeidssokerperiode(it, arbeidssokerregisterPeriode) }
     }
@@ -123,7 +123,7 @@ class ArbeidssokerperiodeService(
         log.info(
             "Avsluttet arbeidssøkerperiode: ${arbeidssokerperiode.id} for " +
                 "vedtaksperiode: ${arbeidssokerperiode.vedtaksperiodeId} og " +
-                "periode i arbeidssøkerregisteret: ${arbeidssokerperiode.arbeidssokerperiodeId}.",
+                "periode i arbeidssøkerregisteret: ${arbeidssokerperiode.arbeidssokerregisterperiodeId}.",
         )
     }
 
@@ -154,7 +154,7 @@ class ArbeidssokerperiodeService(
     private fun Arbeidssokerperiode.harSendtPaaVegneAvAvsluttet() = sendtAvsluttet != null
 
     private fun Arbeidssokerperiode.erAlleredeRestartet(arbeidssokerregisterPeriode: Periode) =
-        arbeidssokerperiodeId == arbeidssokerregisterPeriode.id.toString()
+        arbeidssokerregisterperiodeId == arbeidssokerregisterPeriode.id.toString()
 
     private fun Arbeidssokerperiode.periodensTomErEldreEnn(maaneder: Int) =
         vedtaksperiodeTom.isBefore(LocalDate.now().minusMonths(maaneder.toLong()))

@@ -20,8 +20,10 @@ The name of the column and the field is therefore ambiguous.
 - In scope: the index from `V7__legg_til_index_arbeidssokerperiode_id.sql`.
 - Out of scope: `periodebekreftelse.arbeidssokerperiode_id`. It is a foreign key to `arbeidssokerperiode.id`.
   It does not hold a registry period id. Do not rename it in this task.
-- Out of scope: JSON field names in the `FlexInternalController` request and response classes. They are an API
-  contract. Change them only after agreement with the API consumers.
+- In scope: rename `ArbeidssokerperiodeResponse.arbeidssokerperiodeId` to `arbeidssokerregisterperiodeId`.
+  The consumer update is agreed with the developer.
+- Out of scope: JSON field names in the `FlexInternalController` request classes and
+  `PeriodebekreftelseResponse.arbeidssokerperiodeId`.
 
 ## Approach
 
@@ -63,6 +65,9 @@ Each deploy must work with the schema of the previous phase and of the next phas
 - Step 4 uses a Spring Data JDBC `BeforeConvertCallback` (`ArbeidssokerregisterperiodeIdCallback`). It copies
   `arbeidssokerperiodeId` to `arbeidssokerregisterperiodeId` before each insert and update. Reason: one place covers
   all save sites.
+- Step 8 updates affected tests and the read descriptions in `documentation/application-architecture.md`.
+  The remaining test data and documentation cleanup stays in step 14.
+- Step 8 also renames the registry period id in `ArbeidssokerperiodeResponse`. The developer updates the internal consumer.
 
 ## Progress
 
@@ -77,7 +82,7 @@ Replace ⬜ with ✅ when a step is done.
 | 5    | Deploy: rows have the same value in both columns    | ✅      |
 | 6    | Migration: copy old values to the new column        | ✅      |
 | 7    | Deploy: all values are the same                     | ✅      |
-| 8    | Read from the new column                            | ⬜      |
+| 8    | Read from the new column                            | ✅      |
 | 9    | Deploy: the flows work as before                    | ⬜      |  
 | 10   | Remove the old field                                | ⬜      |
 | 11   | Deploy: the application runs without errors         | ⬜      |
