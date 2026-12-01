@@ -14,7 +14,7 @@ This file collects them. Each issue has an id, for example `I1`.
   detect the duplicate.
 - I3: `ArbeidssokerperiodeStartStoppProducer.send` does not wait for the broker ack and has no callback. A failed send
   in Flows D and E is lost with no error log, and the transaction commits.
-- I4: `FlexInternalController.updateArbeidssokerperiodeId` saves the new `arbeidssokerperiode_id`, and then sends a
+- I4: `FlexInternalController.updateArbeidssokerperiodeId` saves the new `arbeidssokerregisterperiode_id`, and then sends a
   PaaVegneAv `Start`. No transaction contains both. A failed send leaves the new id in the database. An id that is not
   a UUID is saved, and then the producer throws.
 - I4: The endpoint does not set `sendt_paavegneav`. It also does not clear `avsluttet_mottatt` and
@@ -56,7 +56,7 @@ This file collects them. Each issue has an id, for example `I1`.
   finds the row.
 - I6: The lock is transaction-scoped. PostgreSQL releases it at commit or rollback.
 - I7: `behandleUtgattSoknad` filters only on `sendtAvsluttet == null`.
-- I8: A new migration `V24` contains the SQL from `v21__slett_bigquery_datastream_grants.sql`.
+- I8: A new migration `V27` contains the SQL from `v21__slett_bigquery_datastream_grants.sql`.
 - I8: The file `v21__slett_bigquery_datastream_grants.sql` is deleted.
 - I8: The application starts, and Flyway validation passes.
 - I9: `Application` has no `@EnableScheduling`.
@@ -150,9 +150,9 @@ I9: Remove the annotation. No code uses it.
 16. I6: Add tests. Expected result: two concurrent transactions for the same `fnr` run in sequence, and no update is
     lost. A Flow E record that comes during Flow A finds the new row.
 17. I7: Remove the filter `avsluttetAarsak != UTGAATT` in `behandleUtgattSoknad`. Expected result: all tests pass.
-18. I8: Add `V24__slett_bigquery_datastream_grants.sql` with the SQL from `v21__slett_bigquery_datastream_grants.sql`.
+18. I8: Add `V27__slett_bigquery_datastream_grants.sql` with the SQL from `v21__slett_bigquery_datastream_grants.sql`.
     Delete the `v21` file.
-19. I8: Deploy the application to dev. Expected result: Flyway applies V24, and the app user has `NOREPLICATION`.
+19. I8: Deploy the application to dev. Expected result: Flyway applies V27, and the app user has `NOREPLICATION`.
 20. I9: Remove `@EnableScheduling` from `Application`. Expected result: all tests pass.
 21. Search for `fix-architecture-review-issues.md` in `documentation/application-architecture.md`. Expected result: no
     matches for the issues that are done.
@@ -162,6 +162,8 @@ I9: Remove the annotation. No code uses it.
 ## Notes
 
 - Add new issues from the review with the next id. Add rows to Goal, Scope, Approach, Steps and Progress.
+- V24 through V26 belong to `migrate-database-column.md`. V27 is the next free Flyway version.
+  Check it before step 18. If another migration uses V27, update this plan to use the next free version.
 - When the steps for an issue are done, update `documentation/application-architecture.md` in the same change. Follow
   `.github/skills/application-architecture/SKILL.md`. Remove each reference to the issue, for example
   `tasks/fix-architecture-review-issues.md` (I3), and describe the new behavior. Section 6 and the issue's flows can
@@ -194,7 +196,7 @@ Replace ⬜ with ✅ when a step is done.
 | 15   | I6: Take lock in each flow                    | ⬜      |
 | 16   | I6: Add concurrency tests                     | ⬜      |
 | 17   | I7: Remove redundant Flow C filter            | ⬜      |
-| 18   | I8: Move `v21` SQL to `V24`                   | ⬜      |
+| 18   | I8: Move `v21` SQL to `V27`                   | ⬜      |
 | 19   | I8: Verify migration in dev                   | ⬜      |
 | 20   | I9: Remove `@EnableScheduling`                | ⬜      |
 | 21   | Verify architecture document is updated       | ⬜      |
