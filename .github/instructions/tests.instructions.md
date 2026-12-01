@@ -109,6 +109,8 @@ Every test must be a unit test or an integration test.
 - Start a flow with the service method that the listener calls, for example `sykepengesoknadService.behandleSoknad()`.
 - Read output messages with `waitForRecords()` on the consumers in `FellesTestOppsett`. Use `waitForRecords(0)` to check that no message is sent.
 - Give responses from outbound APIs with `enqueue()` on `kafkaKeyGeneratorMockWebServer` or `arbeidssokerperiodeMockWebServer`.
+- In unit tests for HTTP clients, use `FakeClientHttpRequestFactory`. Do not use `MockWebServer`.
+  Reason: the fake keeps real JSON conversion and status handling without a Spring context or network.
 - Delete database rows with `slettFraDatabase()` in `@AfterEach` or `@BeforeEach`. Reason: all integration tests share one database.
 - Make each test independent. Do not use `@Order` in new tests.
 - Get Spring beans from the fields in `FellesTestOppsett`. Add a missing bean there as an `@Autowired lateinit var` field.

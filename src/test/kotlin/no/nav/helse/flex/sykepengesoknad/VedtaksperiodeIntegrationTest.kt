@@ -2,7 +2,6 @@ package no.nav.helse.flex.sykepengesoknad
 
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import mockwebserver3.MockResponse
 import no.nav.helse.flex.FNR
 import no.nav.helse.flex.FellesTestOppsett
@@ -72,8 +71,17 @@ class VedtaksperiodeIntegrationTest : FellesTestOppsett() {
             it.sendtPaaVegneAv!! `should be within seconds of` (1 to Instant.now())
         }
 
-        kafkaKeyGeneratorMockWebServer.takeRequest() shouldNotBe null
-        arbeidssokerperiodeMockWebServer.takeRequest() shouldNotBe null
+        kafkaKeyGeneratorMockWebServer.takeRequest().also {
+            it.method shouldBe "POST"
+            it.target shouldBe "/api/v1/record-key"
+            it.headers["Authorization"]!!.startsWith("Bearer ") shouldBe true
+        }
+
+        arbeidssokerperiodeMockWebServer.takeRequest().also {
+            it.method shouldBe "POST"
+            it.target shouldBe "/api/v1/veileder/arbeidssoekerperioder?siste=true"
+            it.headers["Authorization"]!!.startsWith("Bearer ") shouldBe true
+        }
 
         paaVegneAvConsumer.waitForRecords(1).single().also {
             it.key() shouldBe 1000L
