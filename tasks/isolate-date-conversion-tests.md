@@ -18,7 +18,7 @@ These checks do not need PostgreSQL, Kafka, OAuth or HTTP servers.
 ## Scope
 
 - In scope: move the two date-conversion tests from `PeriodebekreftelseIntegrationTest` to
-  `src/test/kotlin/no/nav/helse/flex/sykepengesoknad/ToInstantAtStartOfDayOsloTidTest.kt`.
+  `../src/test/kotlin/no/nav/helse/flex/sykepengesoknad/ToInstantAtStartOfDayOsloTidExtensionTest.kt`.
 - In scope: use Norwegian sentences in backticks for the moved test method names.
 - Out of scope: production code, dependencies, shared test setup and other test cases.
 - Out of scope: producer and client tests, shared HTTP request queues and additional date-conversion cases.
@@ -44,12 +44,10 @@ Keep imports that its remaining integration tests use.
 
 3. Remove the two original test methods from `PeriodebekreftelseIntegrationTest`.
    Do not change its flow checks or shared setup.
-4. Run the new unit test class alone with the Gradle selector in Notes.
-   Expected result: both checks pass without Docker or a Spring context.
-5. Run `PeriodebekreftelseIntegrationTest` alone with approved Docker access.
-   Expected result: its remaining integration tests pass.
-6. Run both affected classes together and run `./gradlew ktlintCheck`.
-   Expected result: both classes and Kotlin lint checks pass.
+4. Run the new unit test class alone, `PeriodebekreftelseIntegrationTest` alone with approved Docker access,
+   both classes together, and `./gradlew ktlintCheck`. Use the Gradle selectors in Notes.
+   Expected result: the unit tests pass without Docker or a Spring context.
+   The remaining integration tests, both classes together and the Kotlin lint checks pass.
 
 ## Notes
 
@@ -70,9 +68,7 @@ Replace ⬜ with ✅ when a step is done.
 
 | Step | Task | Status |
 |------|------|--------|
-| 1 | Read Kotlin and test instructions | ⬜ |
-| 2 | Move date-conversion checks to unit tests | ⬜ |
-| 3 | Remove original date-conversion methods | ⬜ |
-| 4 | Verify unit tests alone | ⬜ |
-| 5 | Verify integration tests alone | ⬜ |
-| 6 | Verify both classes together and lint | ⬜ |
+| 1 | Read Kotlin and test instructions | ✅ |
+| 2 | Move date-conversion checks to unit tests | ✅ |
+| 3 | Remove original date-conversion methods | ✅ |
+| 4 | Verify unit tests, integration tests and lint | ✅ |
