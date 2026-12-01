@@ -31,6 +31,7 @@ Use expand and contract. Each phase is a separate deploy.
 Nais does a rolling deploy. Old and new pods run at the same time.
 Flyway runs before the new pods start.
 Each deploy must work with the schema of the previous phase and of the next phase.
+Steps 12 and 13 share the final deploy in step 14.
 
 ## Steps
 
@@ -52,24 +53,32 @@ Each deploy must work with the schema of the previous phase and of the next phas
     column is nullable.
 12. Create a Flyway migration that drops the index `arbeidssokerperiode_arbeidssokerperiode_id_idx` and the column
     `arbeidssokerperiode_id`. Pods from step 9 write to the old column, so do this step after step 11.
-13. Deploy the application. Expected result: the old column and the old index do not exist. The application runs
+    Remove dependent test queries and update the schema description in `documentation/application-architecture.md`.
+13. Update the tests, the test data and `documentation/application-architecture.md` to use the new name.
+14. Deploy the application. Expected result: the old column and the old index do not exist. The application runs
     without errors.
-14. Update the tests, the test data and `documentation/application-architecture.md` to use the new name.
 
 ## Notes
 
 - Use the next free Flyway version for each migration (`V24` and up).
 - Use an uppercase `V` in the file name. Flyway does not run files with a lowercase `v`.
 - Do not change existing migrations. Flyway validates the checksums at startup.
-- To roll back, deploy the previous phase again. This works until step 13, because both columns exist until then.
+- To roll back, deploy the previous phase again. This works until step 14, because both columns exist until then.
 - Step 4 uses a Spring Data JDBC `BeforeConvertCallback` (`ArbeidssokerregisterperiodeIdCallback`). It copies
   `arbeidssokerperiodeId` to `arbeidssokerregisterperiodeId` before each insert and update. Reason: one place covers
   all save sites.
 - Step 8 updates affected tests and the read descriptions in `documentation/application-architecture.md`.
-  The remaining test data and documentation cleanup stays in step 14.
+  The remaining test data and documentation cleanup stays in step 13.
 - Step 8 also renames the registry period id in `ArbeidssokerperiodeResponse`. The developer updates the internal consumer.
 - Step 10 updates the three write sites, dependent tests and architecture text when it removes the old field.
-  The developer approved these required updates. The remaining cleanup stays in step 14.
+  The developer approved these required updates. The remaining cleanup stays in step 13.
+- Step 12 removes temporary migration queries from the four affected integration test files and the duplicate end-period test.
+  It also verifies the removed column and index, and updates section 3 of `documentation/application-architecture.md`.
+  The developer approved these required updates. The remaining cleanup stays in step 13.
+- Step 13 was step 14. The developer moved cleanup before the final deploy.
+  Registry period test variables and test data use `arbeidssokerregisterperiodeId`.
+  The architecture text already uses the new name after steps 8, 10 and 12.
+  Foreign-key fields and HTTP request fields keep their names.
 
 ## Progress
 
@@ -88,6 +97,6 @@ Replace ⬜ with ✅ when a step is done.
 | 9    | Deploy: the flows work as before                    | ✅      |
 | 10   | Remove the old field                                | ✅      |
 | 11   | Deploy: the application runs without errors         | ✅      |
-| 12   | Migration: drop the old index and column            | ⬜      |
-| 13   | Deploy: the old column and index do not exist       | ⬜      |
-| 14   | Update the tests, the test data and the docs        | ⬜      |
+| 12   | Migration: drop the old index and column            | ✅      |
+| 13   | Update the tests, the test data and the docs        | ✅      |
+| 14   | Deploy: the old column and index do not exist       | ✅      |

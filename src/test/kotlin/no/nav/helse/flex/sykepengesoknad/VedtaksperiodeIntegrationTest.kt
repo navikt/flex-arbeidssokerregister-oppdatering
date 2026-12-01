@@ -53,14 +53,14 @@ class VedtaksperiodeIntegrationTest : FellesTestOppsett() {
 
     @Test
     fun `Søknad med ny FriskTilArbeid vedtaksperiode blir lagret`() {
-        val arbeidssokerperiodeId = UUID.randomUUID().toString()
+        val arbeidssokerregisterperiodeId = UUID.randomUUID().toString()
 
         kafkaKeyGeneratorMockWebServer.enqueue(
             MockResponse.Builder().body(KafkaKeyGeneratorResponse(1000L).serialisertTilString()).build(),
         )
 
         arbeidssokerperiodeMockWebServer.enqueue(
-            MockResponse.Builder().body(lagArbeidsokerperiodeResponse(arbeidssokerperiodeId).serialisertTilString()).build(),
+            MockResponse.Builder().body(lagArbeidsokerperiodeResponse(arbeidssokerregisterperiodeId).serialisertTilString()).build(),
         )
 
         sykepengesoknadService.behandleSoknad(soknad)
@@ -68,13 +68,8 @@ class VedtaksperiodeIntegrationTest : FellesTestOppsett() {
         arbeidssokerperiodeRepository.findAll().single().also {
             it.vedtaksperiodeId shouldBe VEDTAKSPERIODE_ID
             it.kafkaRecordKey shouldBe 1000L
-            it.arbeidssokerregisterperiodeId shouldBe arbeidssokerperiodeId
+            it.arbeidssokerregisterperiodeId shouldBe arbeidssokerregisterperiodeId
             it.sendtPaaVegneAv!! `should be within seconds of` (1 to Instant.now())
-            jdbcTemplate.queryForObject(
-                "SELECT arbeidssokerperiode_id FROM arbeidssokerperiode WHERE id = ?",
-                String::class.java,
-                it.id,
-            ) shouldBe null
         }
 
         kafkaKeyGeneratorMockWebServer.takeRequest() shouldNotBe null
@@ -83,7 +78,7 @@ class VedtaksperiodeIntegrationTest : FellesTestOppsett() {
         paaVegneAvConsumer.waitForRecords(1).single().also {
             it.key() shouldBe 1000L
             it.value().also {
-                it.periodeId.toString() shouldBe arbeidssokerperiodeId
+                it.periodeId.toString() shouldBe arbeidssokerregisterperiodeId
                 (it.handling as Start).let { s ->
                     s.intervalMS shouldBe FJORDEN_DAGER
                     s.graceMS shouldBe 10368000000
@@ -155,7 +150,7 @@ class VedtaksperiodeIntegrationTest : FellesTestOppsett() {
         )
 
     private fun lagArbeidsokerperiodeResponse(
-        arbeidssokerperiodeId: String,
+        arbeidssokerregisterperiodeId: String,
         erAvsluttet: Boolean = false,
     ): List<ArbeidssokerperiodeResponse> {
         val avsluttet =
@@ -173,7 +168,7 @@ class VedtaksperiodeIntegrationTest : FellesTestOppsett() {
 
         return listOf(
             ArbeidssokerperiodeResponse(
-                periodeId = arbeidssokerperiodeId,
+                periodeId = arbeidssokerregisterperiodeId,
                 startet =
                     MetadataResponse(
                         tidspunkt = Instant.parse("2025-01-01T00:00:00.000Z"),

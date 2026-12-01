@@ -29,7 +29,7 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
         slettFraDatabase()
     }
 
-    private val arbeidssokerperiodeId = UUID.randomUUID().toString()
+    private val arbeidssokerregisterperiodeId = UUID.randomUUID().toString()
 
     private val opprettet = Instant.now()
     private val sendtPaaVegneAv = Instant.now()
@@ -50,10 +50,6 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
     @Test
     fun `Søknad hvor bruker vil fortsett å være arbeidssøker`() {
         val lagretPeriode = lagreArbeidssokerperiode()
-        jdbcTemplate.update(
-            "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = NULL WHERE id = ?",
-            lagretPeriode.id,
-        )
 
         val fortsattArbeidssoker = true
         val inntektUnderveis = false
@@ -73,10 +69,6 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
     @Test
     fun `Søknad hvor bruker ikke vil fortsett å være arbeidssøker`() {
         val lagretPeriode = lagreArbeidssokerperiode()
-        jdbcTemplate.update(
-            "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = NULL WHERE id = ?",
-            lagretPeriode.id,
-        )
 
         val fortsattArbeidssoker = false
         val inntektUnderveis = false
@@ -305,7 +297,7 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
                 vedtaksperiodeTom = periodeFomTom.tom,
                 opprettet = opprettet,
                 kafkaRecordKey = -3771L,
-                arbeidssokerregisterperiodeId = arbeidssokerperiodeId,
+                arbeidssokerregisterperiodeId = arbeidssokerregisterperiodeId,
                 sendtPaaVegneAv = sendtPaaVegneAv,
             ),
         )
@@ -358,7 +350,7 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
         bekreftelseConsumer.waitForRecords(1).single().also { consumerRecord ->
             consumerRecord.key() shouldBe -3771L
             consumerRecord.value().also { bekreftelse ->
-                bekreftelse.periodeId.toString() shouldBe arbeidssokerperiodeId
+                bekreftelse.periodeId.toString() shouldBe arbeidssokerregisterperiodeId
                 bekreftelse.bekreftelsesloesning.toString() shouldBe "FRISKMELDT_TIL_ARBEIDSFORMIDLING"
                 bekreftelse.svar.also { svar ->
                     svar.sendtInnAv.also { metadata ->

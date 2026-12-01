@@ -286,7 +286,6 @@ The database is PostgreSQL (Cloud SQL) with Flyway migrations in `src/main/resou
 through Spring Data JDBC `CrudRepository` interfaces.
 
 Registry period reads and writes use `Arbeidssokerperiode.arbeidssokerregisterperiodeId`.
-The nullable column `arbeidssokerperiode.arbeidssokerperiode_id` still exists, but the application does not read or write it.
 `ArbeidssokerperiodeResponse` uses the JSON field name `arbeidssokerregisterperiodeId`.
 Request fields and `PeriodebekreftelseResponse.arbeidssokerperiodeId` keep their names.
 
@@ -295,7 +294,7 @@ Request fields and `PeriodebekreftelseResponse.arbeidssokerperiodeId` keep their
 | `arbeidssokerperiode` / `Arbeidssokerperiode` (`ArbeidssokerperiodeRepository`)  | One row for each FTA vedtaksperiode. It links the vedtaksperiode to a period in Arbeidssøkerregisteret and tracks PaaVegneAv state.                       | Flows A, B, C, D, E, F                         | Flows A, B, C, D, E, F, G   | Flow G     |
 | `periodebekreftelse` / `Periodebekreftelse` (`PeriodebekreftelseRepository`)     | One row for each processed SENDT søknad. It holds the user answers and whether the søknad was avsluttende. `arbeidssokerperiode_id` is a foreign key to `arbeidssokerperiode.id`. | Flow B                                         | Flows B, F                  | Flow G     |
 
-Indexes exist on `arbeidssokerperiode (vedtaksperiode_id, fnr, opprettet, arbeidssokerperiode_id, arbeidssokerregisterperiode_id)` and on
+Indexes exist on `arbeidssokerperiode (vedtaksperiode_id, fnr, opprettet, arbeidssokerregisterperiode_id)` and on
 `periodebekreftelse (arbeidssokerperiode_id, sykepengesoknad_id, opprettet, (fortsatt_arbeidssoker, inntekt_underveis))`.
 
 The table `vedtaksperiode_exception` (V15) was dropped in V19. No code uses it.
