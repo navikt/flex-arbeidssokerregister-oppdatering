@@ -6,7 +6,6 @@ Three producer test classes start the full Spring context for checks already cov
 Two HTTP client test classes also start PostgreSQL and Kafka, but only call one client through `MockWebServer`.
 The client tests have request, response and error checks that the integration flows do not cover.
 Some client tests leave recorded HTTP requests in the shared server queues.
-The decisions in step 4 of `fix-test-rule-deviations.md` select deletion for the producer tests and unit tests for the clients.
 
 ## Goal
 
@@ -28,7 +27,7 @@ The decisions in step 4 of `fix-test-rule-deviations.md` select deletion for the
 - Out of scope: changes to `FellesTestOppsett` and `TestKafkaConfig`.
   The unit tests must not use either setup.
 - Out of scope: removing `@Order`, changing date-conversion tests or adding checks for unrelated coverage gaps.
-  The source task handles test independence; this task preserves the selected tests' current checks.
+  Preserve the selected tests' current checks and integration-test isolation.
 
 ## Approach
 
@@ -57,8 +56,8 @@ Do not add tests that call a client directly while starting the full Spring cont
 ## Notes
 
 - Read `.github/instructions/kotlin.instructions.md` and `.github/instructions/tests.instructions.md` before implementation.
-- Before step 4, complete step 6 of `fix-test-rule-deviations.md`.
-  It makes `VedtaksperiodeIntegrationTest` independent; this task must not mix that change with OAuth assertions.
+- Keep the existing `@BeforeEach` and `@AfterEach` database cleanup in `VedtaksperiodeIntegrationTest`.
+  It makes each test independent; this task must not mix isolation changes with OAuth assertions.
 - `RestClient` is a Spring library object, not a Spring application context.
   Build it directly in the unit tests and inject the fake request factory.
 - The fake must capture the request method, URI, headers and body in memory.

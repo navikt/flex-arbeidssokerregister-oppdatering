@@ -5,8 +5,7 @@
 `konverterOsloDatoTilInstantSommertid` and `konverterOsloDatoTilInstantVintertid` are in `PeriodebekreftelseIntegrationTest`.
 Both test only `toInstantAtStartOfDayOsloTid()`, but inherit the full Spring context and infrastructure from `FellesTestOppsett`.
 These checks do not need PostgreSQL, Kafka, OAuth or HTTP servers.
-Both [Fix test rule deviations](fix-test-rule-deviations.md) and
-[Simplify producer and client tests](simplify-producer-and-client-tests.md) leave these tests outside their scope.
+[Simplify producer and client tests](simplify-producer-and-client-tests.md) leaves these tests outside its scope.
 
 ## Goal
 
