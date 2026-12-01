@@ -68,8 +68,13 @@ class VedtaksperiodeIntegrationTest : FellesTestOppsett() {
         arbeidssokerperiodeRepository.findAll().single().also {
             it.vedtaksperiodeId shouldBe VEDTAKSPERIODE_ID
             it.kafkaRecordKey shouldBe 1000L
-            it.arbeidssokerperiodeId shouldBe arbeidssokerperiodeId
+            it.arbeidssokerregisterperiodeId shouldBe arbeidssokerperiodeId
             it.sendtPaaVegneAv!! `should be within seconds of` (1 to Instant.now())
+            jdbcTemplate.queryForObject(
+                "SELECT arbeidssokerperiode_id FROM arbeidssokerperiode WHERE id = ?",
+                String::class.java,
+                it.id,
+            ) shouldBe null
         }
 
         kafkaKeyGeneratorMockWebServer.takeRequest() shouldNotBe null
@@ -144,7 +149,7 @@ class VedtaksperiodeIntegrationTest : FellesTestOppsett() {
                 vedtaksperiodeTom = periodeFomTom.tom,
                 opprettet = Instant.now(),
                 kafkaRecordKey = 1000L,
-                arbeidssokerperiodeId = UUID.randomUUID().toString(),
+                arbeidssokerregisterperiodeId = UUID.randomUUID().toString(),
                 sendtPaaVegneAv = Instant.now(),
             ),
         )

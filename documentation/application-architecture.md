@@ -167,7 +167,7 @@ Søknader with other types or statuses are acknowledged and ignored (`behandleSo
    2. `sendt_avsluttet IS NOT NULL` → `SENDT_PAA_VEGNE_AV_STOPP`.
    3. `arbeidssokerregisterperiode_id == Periode.id` → `ALLEREDE_RESTARTET`.
    4. `vedtaksperiode_tom` is older than 4 months → `VEDTAKSPERIODE_FOR_GAMMEL`.
-4. `ArbeidssokerperiodeService.restartArbeidssokerperiode` updates the row: `arbeidssokerperiode_id = Periode.id`,
+4. `ArbeidssokerperiodeService.restartArbeidssokerperiode` updates the row: `arbeidssokerregisterperiode_id = Periode.id`,
    `sendt_paavegneav = now`, `avsluttet_mottatt = null`, `avsluttet_tidspunkt = null`.
 5. `ArbeidssokerperiodePaaVegneAvProducer.send(PaaVegneAvStartMelding)` sends a PaaVegneAv `Start` and waits for the
    ack.
@@ -214,7 +214,7 @@ The controller has no `@Transactional`. Each repository call runs in its own Spr
 | `POST /arbeidssokerperioder`                              | Read rows by `fnr`. For each row, read its `periodebekreftelse` rows. Return all.                                                                                                                                                             |
 | `PUT /arbeidssokerperioder/oppdater-tom`                  | Read row by `id` (404 if missing). Save with new `vedtaksperiode_tom`. No Kafka message.                                                                                                                                                      |
 | `PUT /arbeidssokerperioder/oppdater-fom`                  | Read row by `id` (404 if missing). Save with new `vedtaksperiode_fom`. No Kafka message.                                                                                                                                                      |
-| `PUT /arbeidssokerperioder/oppdater-arbeidssokerperiode-id` | Read row by `id` (404 if missing). Save with new trimmed `arbeidssokerperiode_id`. Then call `SykepengesoknadService.sendPaaVegneAvStartMelding`, which sends a PaaVegneAv `Start` with grace from `beregnGraceMS(vedtaksperiode_tom, 4)`. |
+| `PUT /arbeidssokerperioder/oppdater-arbeidssokerperiode-id` | Read row by `id` (404 if missing). Save with new trimmed `arbeidssokerregisterperiode_id`. Then call `SykepengesoknadService.sendPaaVegneAvStartMelding`, which sends a PaaVegneAv `Start` with grace from `beregnGraceMS(vedtaksperiode_tom, 4)`. |
 
 **Error handling:** No explicit handling. An exception gives an HTTP error. A failed send after the save leaves the
 saved row in place.
@@ -276,7 +276,7 @@ saved row in place.
   the fix.
 - `ArbeidssokerperiodeStartStoppProducer` does not wait for the ack and has no callback. A failed async send is lost.
   The transaction still commits. `tasks/fix-architecture-review-issues.md` (I3) describes the fix.
-- Flow F saves first and sends after, without a transaction. A failed send leaves the new `arbeidssokerperiode_id` in
+- Flow F saves first and sends after, without a transaction. A failed send leaves the new `arbeidssokerregisterperiode_id` in
   the database without a PaaVegneAv `Start`. An id that is not a UUID is saved, and then the producer throws.
   `tasks/fix-architecture-review-issues.md` (I4) describes the fix.
 
@@ -285,9 +285,8 @@ saved row in place.
 The database is PostgreSQL (Cloud SQL) with Flyway migrations in `src/main/resources/db/migration`. Access goes
 through Spring Data JDBC `CrudRepository` interfaces.
 
-Registry period reads use `Arbeidssokerperiode.arbeidssokerregisterperiodeId`.
-Writes still set `arbeidssokerperiodeId`. `ArbeidssokerregisterperiodeIdCallback` copies it to
-`arbeidssokerregisterperiodeId` before each insert and update.
+Registry period reads and writes use `Arbeidssokerperiode.arbeidssokerregisterperiodeId`.
+The nullable column `arbeidssokerperiode.arbeidssokerperiode_id` still exists, but the application does not read or write it.
 `ArbeidssokerperiodeResponse` uses the JSON field name `arbeidssokerregisterperiodeId`.
 Request fields and `PeriodebekreftelseResponse.arbeidssokerperiodeId` keep their names.
 
@@ -296,7 +295,7 @@ Request fields and `PeriodebekreftelseResponse.arbeidssokerperiodeId` keep their
 | `arbeidssokerperiode` / `Arbeidssokerperiode` (`ArbeidssokerperiodeRepository`)  | One row for each FTA vedtaksperiode. It links the vedtaksperiode to a period in Arbeidssøkerregisteret and tracks PaaVegneAv state.                       | Flows A, B, C, D, E, F                         | Flows A, B, C, D, E, F, G   | Flow G     |
 | `periodebekreftelse` / `Periodebekreftelse` (`PeriodebekreftelseRepository`)     | One row for each processed SENDT søknad. It holds the user answers and whether the søknad was avsluttende. `arbeidssokerperiode_id` is a foreign key to `arbeidssokerperiode.id`. | Flow B                                         | Flows B, F                  | Flow G     |
 
-Indexes exist on `arbeidssokerperiode (vedtaksperiode_id, fnr, opprettet, arbeidssokerperiode_id)` and on
+Indexes exist on `arbeidssokerperiode (vedtaksperiode_id, fnr, opprettet, arbeidssokerperiode_id, arbeidssokerregisterperiode_id)` and on
 `periodebekreftelse (arbeidssokerperiode_id, sykepengesoknad_id, opprettet, (fortsatt_arbeidssoker, inntekt_underveis))`.
 
 The table `vedtaksperiode_exception` (V15) was dropped in V19. No code uses it.
@@ -365,7 +364,7 @@ Both clients are Spring `RestClient` on Apache HttpClient 5 (`RestClientConfig`)
 | `vedtaksperiode_tom`  | Flow A. Flow F (`oppdater-tom`).                                                     |
 | `opprettet`           | Flow A.                                                                              |
 | `kafka_record_key`    | Flow A.                                                                              |
-| `arbeidssokerperiode_id` | Flow A. Flow D (restart). Flow F (`oppdater-arbeidssokerperiode-id`).            |
+| `arbeidssokerregisterperiode_id` | Flow A. Flow D (restart). Flow F (`oppdater-arbeidssokerperiode-id`).            |
 | `sendt_paavegneav`    | Flow A. Flow D (restart).                                                            |
 | `avsluttet_mottatt`   | Flow E (set). Flow D (set to null).                                                  |
 | `avsluttet_tidspunkt` | Flow E (set). Flow D (set to null).                                                  |
@@ -418,7 +417,7 @@ No flow updates a `periodebekreftelse` row after insert. Flow G deletes rows.
 26. Test data reset runs only in dev. **(verified)** `@Profile("test", "testdatareset")` and `SPRING_PROFILES_ACTIVE` in `dev.yaml`.
 27. A FREMTIDIG søknad for a vedtaksperiode is processed before its SENDT søknader. **(inferred)** Flow B depends on it. Nothing enforces it.
 28. This service is the only writer to its database. **(inferred)** No other writer appears in the configuration.
-29. Arbeidssøkerregisteret owns the period state. This service only mirrors it in `arbeidssokerperiode_id`, `avsluttet_mottatt` and `avsluttet_tidspunkt`. **(inferred)**
+29. Arbeidssøkerregisteret owns the period state. This service only mirrors it in `arbeidssokerregisterperiode_id`, `avsluttet_mottatt` and `avsluttet_tidspunkt`. **(inferred)**
 30. Listeners call services. Services call repositories, producers and clients. **(inferred)** No architecture test exists. `FlexInternalController` calls repositories directly.
 31. Only one writer updates an `arbeidssokerperiode` row at a time. **(inferred)** The entity has no `@Version`. `save` writes all columns. Nothing enforces the rule. `tasks/fix-architecture-review-issues.md` (I6) describes the fix.
 
@@ -428,7 +427,7 @@ No flow updates a `periodebekreftelse` row after insert. Flow G deletes rows.
 |-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Arbeidssøkerregisteret            | The NAV register of job seekers. Team PAW owns it.                                                                                                   |
 | Arbeidssøkerperiode               | A row in `arbeidssokerperiode`. It is this service's link between one vedtaksperiode and one period in Arbeidssøkerregisteret.                      |
-| Periode / registry period         | A period in Arbeidssøkerregisteret (Avro `Periode`). Its id is stored in `arbeidssokerperiode.arbeidssokerperiode_id`. `tasks/migrate-database-column.md` renames the column. |
+| Periode / registry period         | A period in Arbeidssøkerregisteret (Avro `Periode`). Its id is stored in `arbeidssokerperiode.arbeidssokerregisterperiode_id`. |
 | Friskmeldt til arbeidsformidling (FTA) | A sykepenger scheme for people who are fit for work and look for a job. Søknad type `FRISKMELDT_TIL_ARBEIDSFORMIDLING`.                        |
 | Vedtaksperiode                    | The FTA decision period. Fields `friskTilArbeidVedtakId` and `friskTilArbeidVedtakPeriode` on the søknad.                                           |
 | Søknad (sykepengesøknad)          | A `SykepengesoknadDTO` on `flex.sykepengesoknad`.                                                                                                    |

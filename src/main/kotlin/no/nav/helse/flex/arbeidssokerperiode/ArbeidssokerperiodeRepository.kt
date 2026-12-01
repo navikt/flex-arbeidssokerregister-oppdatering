@@ -28,8 +28,6 @@ data class Arbeidssokerperiode(
     val opprettet: Instant,
     val kafkaRecordKey: Long? = null,
     // Id på arbeidssøkerperioden i Arbeidssøkerregisteret.
-    val arbeidssokerperiodeId: String? = null,
-    // Id på arbeidssøkerperioden i Arbeidssøkerregisteret. Erstatter arbeidssokerperiodeId.
     val arbeidssokerregisterperiodeId: String? = null,
     // Når PaaVegneAvStart-melding ble sendt til Arbeidssøkerregisteret. Settes når arbeidssøkerperioden opprettes og
     // oppdateres hvis perioden restartes.

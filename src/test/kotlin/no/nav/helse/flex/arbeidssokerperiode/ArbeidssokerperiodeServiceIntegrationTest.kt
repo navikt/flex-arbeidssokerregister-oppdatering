@@ -130,11 +130,15 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
         fun `Restarter avsluttet arbeidssøkerperiode med ny periode`() {
             val avsluttetArbeidssokerperiode = lagreAvsluttetArbeidssokerperiode()
             val nyArbeidssokerregisterperiodeId = UUID.randomUUID().toString()
+            jdbcTemplate.update(
+                "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = ? WHERE id = ?",
+                arbeidssokerregisterperiodeId,
+                avsluttetArbeidssokerperiode.id,
+            )
 
             behandleStartetPeriode(nyArbeidssokerregisterperiodeId)
 
             hentArbeidssokerperiode(avsluttetArbeidssokerperiode.id!!).also {
-                it.arbeidssokerperiodeId shouldBe nyArbeidssokerregisterperiodeId
                 it.arbeidssokerregisterperiodeId shouldBe nyArbeidssokerregisterperiodeId
                 it.avsluttetMottatt.shouldBeNull()
                 it.avsluttetTidspunkt.shouldBeNull()
@@ -146,6 +150,12 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
                 it.vedtaksperiodeTom shouldBe vedtaksperiodeTom
                 it.kafkaRecordKey shouldBe kafkaRecordKey
             }
+
+            jdbcTemplate.queryForObject(
+                "SELECT arbeidssokerperiode_id FROM arbeidssokerperiode WHERE id = ?",
+                String::class.java,
+                avsluttetArbeidssokerperiode.id,
+            ) shouldBe arbeidssokerregisterperiodeId
 
             verifiserPaaVegneAvStartMelding(nyArbeidssokerregisterperiodeId)
             verifiserStartStoppMelding(StartStop.START, startetTidspunkt)
@@ -177,7 +187,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
             behandleAvsluttetPeriode(nyArbeidssokerregisterperiodeId)
 
             hentArbeidssokerperiode(avsluttetArbeidssokerperiode.id!!).also {
-                it.arbeidssokerperiodeId shouldBe nyArbeidssokerregisterperiodeId
+                it.arbeidssokerregisterperiodeId shouldBe nyArbeidssokerregisterperiodeId
                 it.avsluttetMottatt!! `should be within seconds of` (1 to Instant.now())
                 it.avsluttetTidspunkt shouldBe avsluttetTidspunkt
             }
@@ -221,7 +231,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
             behandleStartetPeriode(UUID.randomUUID().toString())
 
             hentArbeidssokerperiode(annenBrukersArbeidssokerperiode.id!!).also {
-                it.arbeidssokerperiodeId shouldBe arbeidssokerregisterperiodeId
+                it.arbeidssokerregisterperiodeId shouldBe arbeidssokerregisterperiodeId
                 it.avsluttetMottatt.shouldNotBeNull()
             }
             verifiserIngenMeldingerSendt()
@@ -272,7 +282,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
             behandleStartetPeriode(nyArbeidssokerregisterperiodeId)
 
             hentArbeidssokerperiode(avsluttetArbeidssokerperiode.id!!).also {
-                it.arbeidssokerperiodeId shouldBe nyArbeidssokerregisterperiodeId
+                it.arbeidssokerregisterperiodeId shouldBe nyArbeidssokerregisterperiodeId
                 it.avsluttetMottatt.shouldBeNull()
             }
 
@@ -293,12 +303,12 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
             behandleStartetPeriode(nyArbeidssokerregisterperiodeId)
 
             hentArbeidssokerperiode(sisteArbeidssokerperiode.id!!).also {
-                it.arbeidssokerperiodeId shouldBe nyArbeidssokerregisterperiodeId
+                it.arbeidssokerregisterperiodeId shouldBe nyArbeidssokerregisterperiodeId
                 it.avsluttetMottatt.shouldBeNull()
             }
 
             hentArbeidssokerperiode(eldreArbeidssokerperiode.id!!).also {
-                it.arbeidssokerperiodeId shouldBe arbeidssokerregisterperiodeId
+                it.arbeidssokerregisterperiodeId shouldBe arbeidssokerregisterperiodeId
                 it.avsluttetMottatt.shouldNotBeNull()
             }
 
@@ -323,7 +333,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
 
             listOf(eldreArbeidssokerperiode, sisteArbeidssokerperiode).forEach { lagret ->
                 hentArbeidssokerperiode(lagret.id!!).also {
-                    it.arbeidssokerperiodeId shouldBe arbeidssokerregisterperiodeId
+                    it.arbeidssokerregisterperiodeId shouldBe arbeidssokerregisterperiodeId
                     it.avsluttetMottatt.shouldNotBeNull()
                 }
             }
@@ -391,7 +401,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
             vedtaksperiodeTom = vedtaksperiodeTom,
             opprettet = Instant.now(),
             kafkaRecordKey = kafkaRecordKey,
-            arbeidssokerperiodeId = arbeidssokerregisterperiodeId,
+            arbeidssokerregisterperiodeId = arbeidssokerregisterperiodeId,
             sendtPaaVegneAv = Instant.now(),
             avsluttetMottatt = avsluttetMottatt,
             avsluttetTidspunkt = avsluttetTidspunkt,

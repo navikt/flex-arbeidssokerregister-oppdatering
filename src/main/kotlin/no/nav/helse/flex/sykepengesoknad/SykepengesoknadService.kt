@@ -286,7 +286,7 @@ class SykepengesoknadService(
         vedtaksperiodeTom = this.tom,
         opprettet = Instant.now(),
         kafkaRecordKey = kafkaRecordKey,
-        arbeidssokerperiodeId = arbeidssokerperiodeId,
+        arbeidssokerregisterperiodeId = arbeidssokerperiodeId,
         sendtPaaVegneAv = sendtPaaVegneAv,
     )
 

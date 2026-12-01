@@ -71,7 +71,7 @@ class ArbeidssokerperiodeService(
         val restartetArbeidssokerperiode =
             arbeidssokerperiodeRepository.save(
                 arbeidssokerperiode.copy(
-                    arbeidssokerperiodeId = arbeidssokerregisterPeriode.id.toString(),
+                    arbeidssokerregisterperiodeId = arbeidssokerregisterPeriode.id.toString(),
                     sendtPaaVegneAv = Instant.now(),
                     avsluttetMottatt = null,
                     avsluttetTidspunkt = null,

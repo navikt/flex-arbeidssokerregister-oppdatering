@@ -82,7 +82,7 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
                 vedtaksperiodeFom = LocalDate.now().minusMonths(1),
                 vedtaksperiodeTom = LocalDate.now().plusMonths(2),
                 opprettet = Instant.now(),
-                arbeidssokerperiodeId = arbeidssokerregisterperiodeId,
+                arbeidssokerregisterperiodeId = arbeidssokerregisterperiodeId,
             ),
         )
 
@@ -262,7 +262,7 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
 
     @Test
     fun `Oppdaterer arbeidssokerperiodeId for en arbeidssokerperiode`() {
-        val initialArbeidssokerperiodeId = null
+        val initialArbeidssokerperiodeId = UUID.randomUUID().toString()
         val newArbeidssokerperiodeId = UUID.randomUUID().toString()
 
         val lagretArbeidssokerperiode =
@@ -274,9 +274,15 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
                     vedtaksperiodeFom = LocalDate.now().minusMonths(1),
                     vedtaksperiodeTom = LocalDate.now().plusMonths(2),
                     opprettet = Instant.now(),
-                    arbeidssokerperiodeId = initialArbeidssokerperiodeId,
+                    arbeidssokerregisterperiodeId = initialArbeidssokerperiodeId,
                 ),
             )
+
+        jdbcTemplate.update(
+            "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = ? WHERE id = ?",
+            initialArbeidssokerperiodeId,
+            lagretArbeidssokerperiode.id,
+        )
 
         oppdaterArbeidssokerperiodeId(
             OppdaterArbeidssokerperiodeIdRequest(
@@ -286,9 +292,14 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
         )
 
         arbeidssokerperiodeRepository.findById(lagretArbeidssokerperiode.id).get().also {
-            it.arbeidssokerperiodeId shouldBe newArbeidssokerperiodeId
             it.arbeidssokerregisterperiodeId shouldBe newArbeidssokerperiodeId
         }
+
+        jdbcTemplate.queryForObject(
+            "SELECT arbeidssokerperiode_id FROM arbeidssokerperiode WHERE id = ?",
+            String::class.java,
+            lagretArbeidssokerperiode.id,
+        ) shouldBe initialArbeidssokerperiodeId
 
         paaVegneAvConsumer.waitForRecords(1).single().also {
             it.key() shouldBe kafkaRecordKey
