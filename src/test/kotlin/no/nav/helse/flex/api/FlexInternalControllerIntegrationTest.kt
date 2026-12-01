@@ -105,7 +105,7 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
         val arbeidssokerperiodeId = UUID.randomUUID().toString()
         val sykepengesoknadId = UUID.randomUUID().toString()
         val periodebekreftelseId = UUID.randomUUID().toString()
-        val arbeidssokerregisterPeriodeId = UUID.randomUUID().toString()
+        val arbeidssokerregisterperiodeId = UUID.randomUUID().toString()
         val periodeBekreftelseOpprettet = LocalDate.of(2020, 4, 1).atStartOfDay().toInstant(ZoneOffset.UTC)
         val arbeidssokerperiodeOpprettet = LocalDate.of(2020, 4, 2).atStartOfDay().toInstant(ZoneOffset.UTC)
         val sendtPaaVegneAv = LocalDate.of(2020, 4, 3).atStartOfDay().toInstant(ZoneOffset.UTC)
@@ -139,7 +139,7 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
             vedtaksperiodeTom = LocalDate.now().plusMonths(2),
             opprettet = arbeidssokerperiodeOpprettet,
             kafkaRecordKey = 1L,
-            arbeidssokerregisterperiodeId = arbeidssokerregisterPeriodeId,
+            arbeidssokerregisterperiodeId = arbeidssokerregisterperiodeId,
             sendtPaaVegneAv = sendtPaaVegneAv,
             avsluttetMottatt = avsluttetMottatt,
             avsluttetTidspunkt = avsluttetTidspunkt,
@@ -152,7 +152,7 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
             it.vedtaksperiodeFom shouldBe LocalDate.now().minusMonths(1)
             it.vedtaksperiodeTom shouldBe LocalDate.now().plusMonths(2)
             it.opprettet shouldBe arbeidssokerperiodeOpprettet
-            it.arbeidssokerregisterperiodeId shouldBe arbeidssokerregisterPeriodeId
+            it.arbeidssokerregisterperiodeId shouldBe arbeidssokerregisterperiodeId
             it.sendtPaaVegneAv shouldBe sendtPaaVegneAv
             it.avsluttetMottatt shouldBe avsluttetMottatt
             it.avsluttetTidspunkt shouldBe avsluttetTidspunkt
@@ -261,9 +261,9 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
     }
 
     @Test
-    fun `Oppdaterer arbeidssokerperiodeId for en arbeidssokerperiode`() {
-        val initialArbeidssokerperiodeId = UUID.randomUUID().toString()
-        val newArbeidssokerperiodeId = UUID.randomUUID().toString()
+    fun `Oppdaterer arbeidssokerregisterperiodeId for en arbeidssokerperiode`() {
+        val initialArbeidssokerregisterperiodeId = UUID.randomUUID().toString()
+        val newArbeidssokerregisterperiodeId = UUID.randomUUID().toString()
 
         val lagretArbeidssokerperiode =
             arbeidssokerperiodeRepository.save(
@@ -274,43 +274,31 @@ class FlexInternalControllerIntegrationTest : FellesTestOppsett() {
                     vedtaksperiodeFom = LocalDate.now().minusMonths(1),
                     vedtaksperiodeTom = LocalDate.now().plusMonths(2),
                     opprettet = Instant.now(),
-                    arbeidssokerregisterperiodeId = initialArbeidssokerperiodeId,
+                    arbeidssokerregisterperiodeId = initialArbeidssokerregisterperiodeId,
                 ),
             )
-
-        jdbcTemplate.update(
-            "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = ? WHERE id = ?",
-            initialArbeidssokerperiodeId,
-            lagretArbeidssokerperiode.id,
-        )
 
         oppdaterArbeidssokerperiodeId(
             OppdaterArbeidssokerperiodeIdRequest(
                 id = lagretArbeidssokerperiode.id!!,
-                arbeidssokerperiodeId = newArbeidssokerperiodeId,
+                arbeidssokerperiodeId = newArbeidssokerregisterperiodeId,
             ),
         )
 
         arbeidssokerperiodeRepository.findById(lagretArbeidssokerperiode.id).get().also {
-            it.arbeidssokerregisterperiodeId shouldBe newArbeidssokerperiodeId
+            it.arbeidssokerregisterperiodeId shouldBe newArbeidssokerregisterperiodeId
         }
-
-        jdbcTemplate.queryForObject(
-            "SELECT arbeidssokerperiode_id FROM arbeidssokerperiode WHERE id = ?",
-            String::class.java,
-            lagretArbeidssokerperiode.id,
-        ) shouldBe initialArbeidssokerperiodeId
 
         paaVegneAvConsumer.waitForRecords(1).single().also {
             it.key() shouldBe kafkaRecordKey
             it.value().also { paaVegneAv ->
-                paaVegneAv.periodeId shouldBe UUID.fromString(newArbeidssokerperiodeId)
+                paaVegneAv.periodeId shouldBe UUID.fromString(newArbeidssokerregisterperiodeId)
             }
         }
     }
 
     @Test
-    fun `Returnerer 404 når arbeidssokerperiode ikke finnes ved oppdatering av arbeidssokerperiodeId`() {
+    fun `Returnerer 404 når arbeidssokerperiode ikke finnes ved oppdatering av arbeidssokerregisterperiodeId`() {
         val nonExistentId = UUID.randomUUID().toString()
         val updateRequest =
             OppdaterArbeidssokerperiodeIdRequest(

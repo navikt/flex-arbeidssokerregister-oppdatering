@@ -62,24 +62,6 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
         }
 
         @Test
-        fun `Avslutter arbeidssøkerperiode med samme periode lagret uten arbeidssokerperiodeId`() {
-            val lagret = lagreArbeidssokerperiode()
-            jdbcTemplate.update(
-                "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = NULL WHERE id = ?",
-                lagret.id,
-            )
-
-            behandleAvsluttetPeriode(arbeidssokerregisterperiodeId)
-
-            hentArbeidssokerperiode(lagret.id!!).also {
-                it.avsluttetMottatt.shouldNotBeNull()
-                it.avsluttetTidspunkt shouldBe avsluttetTidspunkt
-            }
-
-            verifiserStartStoppMelding(StartStop.STOPP, avsluttetTidspunkt)
-        }
-
-        @Test
         fun `Avslutter ikke arbeidssøkerperiode to ganger når samme periode mottas på nytt`() {
             lagreArbeidssokerperiode()
 
@@ -130,11 +112,6 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
         fun `Restarter avsluttet arbeidssøkerperiode med ny periode`() {
             val avsluttetArbeidssokerperiode = lagreAvsluttetArbeidssokerperiode()
             val nyArbeidssokerregisterperiodeId = UUID.randomUUID().toString()
-            jdbcTemplate.update(
-                "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = ? WHERE id = ?",
-                arbeidssokerregisterperiodeId,
-                avsluttetArbeidssokerperiode.id,
-            )
 
             behandleStartetPeriode(nyArbeidssokerregisterperiodeId)
 
@@ -150,12 +127,6 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
                 it.vedtaksperiodeTom shouldBe vedtaksperiodeTom
                 it.kafkaRecordKey shouldBe kafkaRecordKey
             }
-
-            jdbcTemplate.queryForObject(
-                "SELECT arbeidssokerperiode_id FROM arbeidssokerperiode WHERE id = ?",
-                String::class.java,
-                avsluttetArbeidssokerperiode.id,
-            ) shouldBe arbeidssokerregisterperiodeId
 
             verifiserPaaVegneAvStartMelding(nyArbeidssokerregisterperiodeId)
             verifiserStartStoppMelding(StartStop.START, startetTidspunkt)
@@ -196,11 +167,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
 
         @Test
         fun `Restarter ikke når periode er den samme som avsluttet arbeidssøkerperiode har`() {
-            val lagret = lagreAvsluttetArbeidssokerperiode()
-            jdbcTemplate.update(
-                "UPDATE arbeidssokerperiode SET arbeidssokerperiode_id = NULL WHERE id = ?",
-                lagret.id,
-            )
+            lagreAvsluttetArbeidssokerperiode()
 
             behandleStartetPeriode(arbeidssokerregisterperiodeId)
 
@@ -427,7 +394,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
         )
 
     private fun lagKafkaPeriode(
-        arbeidssokerperiodeId: String,
+        arbeidssokerregisterperiodeId: String,
         erAvsluttet: Boolean = false,
     ): Periode {
         val avsluttet =
@@ -440,7 +407,7 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
                 null,
             )
         return Periode(
-            UUID.fromString(arbeidssokerperiodeId),
+            UUID.fromString(arbeidssokerregisterperiodeId),
             FNR,
             Metadata(
                 startetTidspunkt,
