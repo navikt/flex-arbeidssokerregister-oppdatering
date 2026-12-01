@@ -85,6 +85,7 @@ class KafkaConfig(
         mapOf(
             ConsumerConfig.AUTO_OFFSET_RESET_CONFIG to kafkaAutoOffsetReset,
             ConsumerConfig.MAX_POLL_INTERVAL_MS_CONFIG to "600000",
+            ConsumerConfig.CONNECTIONS_MAX_IDLE_MS_CONFIG to "900000",
             ConsumerConfig.MAX_POLL_RECORDS_CONFIG to "100",
             ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG to false,
         )
