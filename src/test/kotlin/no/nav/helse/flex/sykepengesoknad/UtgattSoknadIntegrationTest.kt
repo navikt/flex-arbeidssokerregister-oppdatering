@@ -47,7 +47,7 @@ class UtgattSoknadIntegrationTest : FellesTestOppsett() {
         paaVegneAvConsumer.waitForRecords(1).single().also { consumerRecord ->
             consumerRecord.key() shouldBe lagretPeriode.kafkaRecordKey
             consumerRecord.value().also {
-                it.periodeId.toString() shouldBe lagretPeriode.arbeidssokerperiodeId
+                it.periodeId.toString() shouldBe lagretPeriode.arbeidssokerregisterperiodeId
                 (it.handling as Stopp) shouldNotBe null
             }
         }
@@ -97,7 +97,7 @@ class UtgattSoknadIntegrationTest : FellesTestOppsett() {
                 vedtaksperiodeTom = LocalDate.now().plusDays(14),
                 opprettet = Instant.now(),
                 kafkaRecordKey = 1000L,
-                arbeidssokerperiodeId = UUID.randomUUID().toString(),
+                arbeidssokerregisterperiodeId = UUID.randomUUID().toString(),
                 sendtPaaVegneAv = Instant.now(),
             ),
         )

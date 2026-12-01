@@ -89,7 +89,7 @@ class FlexInternalController(
 
         val oppdatertArbeidssokerperiode =
             arbeidssokerperiodeRepository.save(
-                arbeidssokerperiode.copy(arbeidssokerperiodeId = request.arbeidssokerperiodeId.trim()),
+                arbeidssokerperiode.copy(arbeidssokerregisterperiodeId = request.arbeidssokerperiodeId.trim()),
             )
 
         sykepengesoknadService.sendPaaVegneAvStartMelding(

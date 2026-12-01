@@ -94,7 +94,7 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
         paaVegneAvConsumer.waitForRecords(1).single().also { consumerRecord ->
             consumerRecord.key() shouldBe lagretPeriode.kafkaRecordKey
             consumerRecord.value().also {
-                it.periodeId.toString() shouldBe lagretPeriode.arbeidssokerperiodeId
+                it.periodeId.toString() shouldBe lagretPeriode.arbeidssokerregisterperiodeId
                 (it.handling as Stopp) shouldNotBe null
             }
         }
@@ -244,7 +244,7 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
         paaVegneAvConsumer.waitForRecords(1).single().also { consumerRecord ->
             consumerRecord.key() shouldBe lagretPeriode.kafkaRecordKey
             consumerRecord.value().also {
-                it.periodeId.toString() shouldBe lagretPeriode.arbeidssokerperiodeId
+                it.periodeId.toString() shouldBe lagretPeriode.arbeidssokerregisterperiodeId
                 (it.handling as Stopp) shouldNotBe null
             }
         }
@@ -305,7 +305,7 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
                 vedtaksperiodeTom = periodeFomTom.tom,
                 opprettet = opprettet,
                 kafkaRecordKey = -3771L,
-                arbeidssokerperiodeId = arbeidssokerperiodeId,
+                arbeidssokerregisterperiodeId = arbeidssokerperiodeId,
                 sendtPaaVegneAv = sendtPaaVegneAv,
             ),
         )

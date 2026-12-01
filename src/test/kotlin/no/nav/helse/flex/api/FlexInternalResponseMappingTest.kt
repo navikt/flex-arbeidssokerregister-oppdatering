@@ -21,7 +21,6 @@ class FlexInternalResponseMappingTest {
                 vedtaksperiodeFom = LocalDate.of(2025, 1, 1),
                 vedtaksperiodeTom = LocalDate.of(2025, 1, 31),
                 opprettet = Instant.parse("2025-01-01T00:00:00Z"),
-                arbeidssokerperiodeId = "gammel-registerperiode-id",
                 arbeidssokerregisterperiodeId = "registerperiode-id",
             )
 

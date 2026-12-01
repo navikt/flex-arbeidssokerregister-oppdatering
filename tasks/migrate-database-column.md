@@ -68,6 +68,8 @@ Each deploy must work with the schema of the previous phase and of the next phas
 - Step 8 updates affected tests and the read descriptions in `documentation/application-architecture.md`.
   The remaining test data and documentation cleanup stays in step 14.
 - Step 8 also renames the registry period id in `ArbeidssokerperiodeResponse`. The developer updates the internal consumer.
+- Step 10 updates the three write sites, dependent tests and architecture text when it removes the old field.
+  The developer approved these required updates. The remaining cleanup stays in step 14.
 
 ## Progress
 
@@ -83,9 +85,9 @@ Replace ⬜ with ✅ when a step is done.
 | 6    | Migration: copy old values to the new column        | ✅      |
 | 7    | Deploy: all values are the same                     | ✅      |
 | 8    | Read from the new column                            | ✅      |
-| 9    | Deploy: the flows work as before                    | ⬜      |  
-| 10   | Remove the old field                                | ⬜      |
-| 11   | Deploy: the application runs without errors         | ⬜      |
+| 9    | Deploy: the flows work as before                    | ✅      |
+| 10   | Remove the old field                                | ✅      |
+| 11   | Deploy: the application runs without errors         | ✅      |
 | 12   | Migration: drop the old index and column            | ⬜      |
 | 13   | Deploy: the old column and index do not exist       | ⬜      |
 | 14   | Update the tests, the test data and the docs        | ⬜      |
