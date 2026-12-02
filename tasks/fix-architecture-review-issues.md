@@ -207,6 +207,5 @@ Replace ⬜ with ✅ when a step is done.
 | 17   | I7: Remove redundant Flow C filter            | ⬜      |
 | 18   | I8: Move `v21` SQL to `V27`                   | ⬜      |
 | 19   | I8: Verify migration in dev                   | ⬜      |
-| 20   | I9: Remove `@EnableScheduling`                | ⬜      |
+| 20   | I9: Remove `@EnableScheduling`                | ✅      |
 | 21   | Verify architecture document is updated       | ⬜      |
-| 22   | Deploy to dev                                 | ⬜      |
