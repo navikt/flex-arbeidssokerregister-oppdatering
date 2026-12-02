@@ -49,9 +49,10 @@ Do not add tests that call a client directly while starting the full Spring cont
    Consume and check the requests from that flow instead of checking only that a request exists.
    Do steps 2 and 3 first, so the old client tests no longer leave requests in the shared server queues.
 5. Run each affected class alone with the Gradle selectors in Notes.
-   Expected result: both client unit tests pass without Docker, and each integration class passes with approved Docker access.
-6. Run the affected classes together and run `./gradlew ktlintCheck`.
-   Expected result: all selected tests and Kotlin lint checks pass.
+   Then run the affected classes together and run `./gradlew ktlintCheck`.
+   Expected result: both client unit tests pass without Docker.
+   Each integration class passes alone and together with approved Docker access.
+   Kotlin lint checks pass.
 
 ## Notes
 
@@ -77,7 +78,7 @@ Do not add tests that call a client directly while starting the full Spring cont
   `no.nav.helse.flex.sykepengesoknad.VedtaksperiodeIntegrationTest`,
   `no.nav.helse.flex.arbeidssokerperiode.ArbeidssokerperiodeServiceIntegrationTest` and
   `no.nav.helse.flex.sykepengesoknad.UtgattSoknadIntegrationTest`.
-- For step 6, pass all six class selectors to one `./gradlew test` command.
+- For the combined run in step 5, pass all six class selectors to one `./gradlew test` command.
   Follow the Docker access checks and blocked-test rules in `.github/instructions/tests.instructions.md`.
 - No deploy is needed because this task changes tests only.
 
@@ -87,9 +88,8 @@ Replace ⬜ with ✅ when a step is done.
 
 | Step | Task | Status |
 |------|------|--------|
-| 1 | Delete duplicate producer tests | ⬜ |
-| 2 | Convert Kafka-key client tests | ⬜ |
-| 3 | Convert register client tests | ⬜ |
-| 4 | Check OAuth headers in application flow | ⬜ |
-| 5 | Verify affected classes alone | ⬜ |
-| 6 | Verify affected classes together and lint | ⬜ |
+| 1 | Delete duplicate producer tests | ✅ |
+| 2 | Convert Kafka-key client tests | ✅ |
+| 3 | Convert register client tests | ✅ |
+| 4 | Check OAuth headers in application flow | ✅ |
+| 5 | Verify affected classes alone, together and lint | ✅ |
