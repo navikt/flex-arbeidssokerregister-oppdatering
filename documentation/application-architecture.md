@@ -305,7 +305,7 @@ The table `vedtaksperiode_exception` (V15) was dropped in V19. No code uses it.
 default value, so `Periodebekreftelse.avsluttendeSoknad` is `false` for these rows. `flex-internal-frontend` handles
 this.
 
-Flyway does not run `v21__slett_bigquery_datastream_grants.sql`, because the name starts with a lowercase `v`.
+Flyway does not run `V27__slett_bigquery_datastream_grants.sql`, because the name starts with a lowercase `v`.
 `tasks/fix-architecture-review-issues.md` (I8) describes the fix.
 
 **Transaction boundaries:**
