@@ -158,29 +158,6 @@ I9: Remove the annotation. No code uses it.
 20. I9: Remove `@EnableScheduling` from `Application`. Expected result: all tests pass.
 21. Search for `fix-architecture-review-issues.md` in `documentation/application-architecture.md`. Expected result: no
     matches for the issues that are done.
-22. Deploy the application to dev. Expected result: the consumers of `flex.sykepengesoknad` and
-    `paw.arbeidssokerperioder-v1` process records.
-
-## Notes
-
-- Add new issues from the review with the next id. Add rows to Goal, Scope, Approach, Steps and Progress.
-- V24 through V26 belong to `migrate-database-column.md`. V27 is the next free Flyway version.
-  Check it before step 18. If another migration uses V27, update this plan to use the next free version.
-- When the steps for an issue are done, update `documentation/application-architecture.md` in the same change. Follow
-  `.github/skills/application-architecture/SKILL.md`. Remove each reference to the issue, for example
-  `tasks/fix-architecture-review-issues.md` (I3), and describe the new behavior. Section 6 and the issue's flows can
-  also need an update.
-- When all issues are done, review `tasks/restart-paa-vegne-av-from-new-applications.md`. Reason: the fixes can
-  change the flows, the error handling and the locks that the task depends on.
-- Do the steps for one issue in order. The steps for different issues are independent, except for I6. I6 depends
-  on I4 and I5.
-- I2, step 4: PAW confirmed that they ignore a Bekreftelse with an id that they already have.
-- I2, step 6: the test simulates a failed commit. It deletes the `periodebekreftelse` row and processes the same
-  søknad again.
-- I3: Verification showed that `.get()` alone does not trigger rollback. `ExecutionException` is a checked exception.
-  The user selected wrapping it in `KafkaException` in the producer.
-- Outside I3: The Avro producers also call `.get()` without wrapping `ExecutionException`. Their asynchronous send
-  failures do not trigger rollback by default. This needs a separate fix.
 
 ## Progress
 
@@ -204,7 +181,7 @@ Replace ⬜ with ✅ when a step is done.
 | 14   | I6: Add advisory lock method                  | ⬜      |
 | 15   | I6: Take lock in each flow                    | ⬜      |
 | 16   | I6: Add concurrency tests                     | ⬜      |
-| 17   | I7: Remove redundant Flow C filter            | ⬜      |
+| 17   | I7: Remove redundant Flow C filter            | ✅      |
 | 18   | I8: Move `v21` SQL to `V27`                   | ✅      |
 | 19   | I8: Verify migration in dev                   | ✅      |
 | 20   | I9: Remove `@EnableScheduling`                | ✅      |

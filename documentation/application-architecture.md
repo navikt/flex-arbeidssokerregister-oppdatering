@@ -139,7 +139,7 @@ missing answer.
 1. `SykepengesoknadListener.listen` parses the record and calls `SykepengesoknadService.behandleSoknad` (transaction
    start).
 2. `SykepengesoknadService.behandleUtgattSoknad` reads all `arbeidssokerperiode` rows for the `fnr`.
-3. `SykepengesoknadService` keeps rows with `sendt_avsluttet IS NULL` and `avsluttet_aarsak != UTGAATT`.
+3. `SykepengesoknadService` keeps rows with `sendt_avsluttet IS NULL`.
 4. For each row, `lagreAvsluttetAarsak` updates `sendt_avsluttet = now` and `avsluttet_aarsak = UTGAATT`.
 5. For each row, `ArbeidssokerperiodePaaVegneAvProducer.send(PaaVegneAvStoppMelding)` sends a PaaVegneAv `Stopp`.
 6. The transaction commits. The listener acknowledges the offset.
@@ -149,8 +149,7 @@ missing answer.
 **Error handling:** As Flow B.
 
 Flow C stops all open rows for the person. It does not check `ignorerArbeidssokerregister` or the vedtaksperiode id.
-These are design decisions. The filter on `avsluttet_aarsak` has no effect, because `sendt_avsluttet` is always set
-together with `avsluttet_aarsak`. `tasks/fix-architecture-review-issues.md` (I7) describes the removal.
+These are design decisions.
 
 Søknader with other types or statuses are acknowledged and ignored (`behandleSoknad` has no `else` branch).
 
