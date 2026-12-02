@@ -13,6 +13,8 @@ import no.nav.helse.flex.arbeidssokerregister.ArbeidssokerperiodeBekreftelseProd
 import no.nav.helse.flex.arbeidssokerregister.ArbeidssokerperiodePaaVegneAvProducer
 import no.nav.helse.flex.arbeidssokerregister.ArbeidssokerregisterClient
 import no.nav.helse.flex.arbeidssokerregister.KafkaKeyGeneratorClient
+import no.nav.helse.flex.kafka.KafkaConfig
+import no.nav.helse.flex.kafka.KafkaErrorHandler
 import no.nav.helse.flex.sykepengesoknad.ARBEIDSSOKERPERIODE_START_STOPP_TOPIC
 import no.nav.helse.flex.sykepengesoknad.ArbeidssokerperiodeStartStoppProducer
 import no.nav.helse.flex.sykepengesoknad.Periode
@@ -41,6 +43,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry
 import org.testcontainers.kafka.KafkaContainer
 import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
@@ -80,6 +83,18 @@ abstract class FellesTestOppsett {
 
     @Autowired
     lateinit var kafkaProducer: Producer<String, String>
+
+    @Autowired
+    lateinit var avroKafkaProducer: Producer<Long, no.nav.paw.arbeidssokerregisteret.api.v1.Periode>
+
+    @Autowired
+    lateinit var kafkaConfig: KafkaConfig
+
+    @Autowired
+    lateinit var kafkaErrorHandler: KafkaErrorHandler
+
+    @Autowired
+    lateinit var kafkaListenerEndpointRegistry: KafkaListenerEndpointRegistry
 
     @Autowired
     lateinit var arbeidssokerperiodeStartStoppProducer: ArbeidssokerperiodeStartStoppProducer

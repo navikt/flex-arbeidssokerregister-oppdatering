@@ -28,6 +28,7 @@ import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory
 import org.springframework.kafka.core.DefaultKafkaProducerFactory
 import org.springframework.kafka.listener.ContainerProperties.AckMode
+import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
 import java.time.Duration
 
 const val JAVA_KEYSTORE = "JKS"
@@ -138,7 +139,8 @@ class KafkaConfig(
             val consumerConfig =
                 mapOf(
                     ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG to LongDeserializer::class.java,
-                    ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG to KafkaAvroDeserializer::class.java,
+                    ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG to ErrorHandlingDeserializer::class.java,
+                    ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS to KafkaAvroDeserializer::class.java,
                     KafkaAvroDeserializerConfig.SPECIFIC_AVRO_READER_CONFIG to true,
                 ) + consumerConfig + brokerConfig + securityConfig + schemaRegistryConfig
 

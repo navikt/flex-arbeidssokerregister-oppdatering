@@ -2,6 +2,7 @@ package no.nav.helse.flex.kafka
 
 import io.confluent.kafka.schemaregistry.avro.AvroSchema
 import io.confluent.kafka.schemaregistry.client.MockSchemaRegistryClient
+import io.confluent.kafka.schemaregistry.testutil.MockSchemaRegistry
 import io.confluent.kafka.serializers.KafkaAvroDeserializer
 import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig
 import io.confluent.kafka.serializers.KafkaAvroSerializer
@@ -31,7 +32,9 @@ import org.springframework.kafka.config.TopicBuilder
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory
 import org.springframework.kafka.core.DefaultKafkaProducerFactory
 import org.springframework.kafka.core.KafkaAdmin
-import org.springframework.kafka.listener.ContainerProperties.AckMode
+
+private const val MOCK_SCHEMA_REGISTRY_SCOPE = "flex-arbeidssokerregister-oppdatering"
+private const val MOCK_SCHEMA_REGISTRY_URL = "mock://$MOCK_SCHEMA_REGISTRY_SCOPE"
 
 @Configuration
 @Suppress("UNCHECKED_CAST")
@@ -87,7 +90,7 @@ class TestKafkaConfig(
 
     @Bean
     fun mockSchemaRegistryClient(): MockSchemaRegistryClient =
-        MockSchemaRegistryClient().also {
+        (MockSchemaRegistry.getClientForScope(MOCK_SCHEMA_REGISTRY_SCOPE) as MockSchemaRegistryClient).also {
             it.register(
                 "$ARBEIDSSOKERPERIODE_TOPIC-value",
                 AvroSchema(Periode.`SCHEMA$`),
@@ -132,7 +135,7 @@ class TestKafkaConfig(
         @Suppress("UNCHECKED_CAST")
         return DefaultKafkaProducerFactory(
             mapOf(
-                KafkaAvroSerializerConfig.SCHEMA_REGISTRY_URL_CONFIG to "http://ikke.i.bruk.nav",
+                KafkaAvroSerializerConfig.SCHEMA_REGISTRY_URL_CONFIG to MOCK_SCHEMA_REGISTRY_URL,
                 SaslConfigs.SASL_MECHANISM to "PLAIN",
             ) + kafkaConfig.producerConfig + kafkaConfig.brokerConfig,
             LongSerializer(),
@@ -144,18 +147,9 @@ class TestKafkaConfig(
     @Bean("avroKafkaListenerContainerFactory")
     fun <T : Any> avroKafkaListenerContainerFactory(
         kafkaErrorHandler: KafkaErrorHandler,
-        mockSchemaRegistryClient: MockSchemaRegistryClient,
     ): ConcurrentKafkaListenerContainerFactory<Long, T> =
-        ConcurrentKafkaListenerContainerFactory<Long, T>().also {
-            it.setConsumerFactory(
-                DefaultKafkaConsumerFactory(
-                    lagAvroDeserializerConfig(),
-                    LongDeserializer(),
-                    KafkaAvroDeserializer(mockSchemaRegistryClient) as Deserializer<T>,
-                ),
-            )
-            it.setCommonErrorHandler(kafkaErrorHandler)
-            it.containerProperties.ackMode = AckMode.MANUAL_IMMEDIATE
+        kafkaConfig.avroKafkaListenerContainerFactory<T>(kafkaErrorHandler).also {
+            (it.consumerFactory as DefaultKafkaConsumerFactory<Long, T>).updateConfigs(lagAvroDeserializerConfig())
         }
 
     private fun lagConsumer(groupId: String): Consumer<String, String> =
@@ -184,7 +178,7 @@ class TestKafkaConfig(
     private fun lagAvroDeserializerConfig(groupId: String? = null): Map<String, Any> {
         val groupIdConfig = groupId?.let { mapOf(ConsumerConfig.GROUP_ID_CONFIG to it) } ?: emptyMap()
         return mapOf(
-            KafkaAvroDeserializerConfig.SCHEMA_REGISTRY_URL_CONFIG to "http://ikke.i.bruk.nav",
+            KafkaAvroDeserializerConfig.SCHEMA_REGISTRY_URL_CONFIG to MOCK_SCHEMA_REGISTRY_URL,
             KafkaAvroDeserializerConfig.SPECIFIC_AVRO_READER_CONFIG to true,
         ) + consumerConfig + kafkaConfig.brokerConfig + groupIdConfig
     }

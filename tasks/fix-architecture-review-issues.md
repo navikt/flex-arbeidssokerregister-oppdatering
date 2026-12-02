@@ -5,10 +5,9 @@
 The review of section 8 in `documentation/application-architecture.md` found issues that need a code change.
 This file collects them. Each issue has an id, for example `I1`.
 
-- I1: `avroKafkaListenerContainerFactory` in `KafkaConfig` uses `KafkaAvroDeserializer` directly. It has no
-  `ErrorHandlingDeserializer`. A record on `paw.arbeidssokerperioder-v1` that cannot be deserialized makes `poll()`
-  throw. `DefaultErrorHandler.handleOtherException` cannot handle the error, because it has no record information.
-  The container polls the same offset again in a loop with no back-off, in all clusters.
+- I1: `avroKafkaListenerContainerFactory` used `KafkaAvroDeserializer` directly. A value that could not be
+  deserialized made `poll()` fail repeatedly without back-off. The offset did not advance, but the error did not
+  reach the record error handler.
 - I2: `ArbeidssokerperiodeBekreftelseProducer.lagBekreftelse` uses `UUID.randomUUID()` as the Bekreftelse id. The send
   occurs before the database commit. If the commit fails, the retry sends a new Bekreftelse with a new id. PAW cannot
   detect the duplicate.
@@ -35,9 +34,9 @@ This file collects them. Each issue has an id, for example `I1`.
 
 ## Goal
 
-- I1: A record on `paw.arbeidssokerperioder-v1` that cannot be deserialized goes to `KafkaErrorHandler`.
-- I1: `KafkaErrorHandler` retries the record with the same back-off as other errors. It does not skip the record.
-- I1: The log has one error for each attempt, with the topic, partition and offset.
+- I1: A value on `paw.arbeidssokerperioder-v1` that cannot be deserialized goes to `KafkaErrorHandler`.
+- I1: The handler retries indefinitely with back-off. It does not acknowledge or skip the record.
+- I1: The error log includes the topic, partition and offset.
 - I2: Each send of a Bekreftelse for the same søknad has the same Bekreftelse id.
 - I2: PAW confirms that it ignores a Bekreftelse with an id that it already has.
 - I3: `ArbeidssokerperiodeStartStoppProducer.send` waits for the broker ack. A failed send throws, and the database
@@ -64,7 +63,8 @@ This file collects them. Each issue has an id, for example `I1`.
 
 ## Scope
 
-- In scope: `KafkaConfig.avroKafkaListenerContainerFactory` and `KafkaErrorHandler`.
+- In scope: `KafkaConfig.avroKafkaListenerContainerFactory` and `KafkaErrorHandler`. Deserialization errors must
+  still block the partition until the cause is fixed. Monitoring of Kafka consumption and error logs shows them.
 - Out of scope: JSON parse errors in `SykepengesoknadListener`. They already retry with back-off, which is a design
   decision (section 2.0 in `documentation/application-architecture.md`).
 - In scope: `ArbeidssokerperiodeBekreftelseProducer` and `BekreftelseMelding`.
@@ -90,10 +90,10 @@ This file collects them. Each issue has an id, for example `I1`.
 
 ## Approach
 
-I1: Wrap `KafkaAvroDeserializer` in `ErrorHandlingDeserializer`. Then the container gives the failed record to the
-error handler. `DefaultErrorHandler` classifies `DeserializationException` as not retryable by default. Make it
-retryable in `KafkaErrorHandler`, so that a failed record blocks the partition as other errors do. A schema registry
-outage also gives a deserialization error, and a retry can then succeed.
+I1: Wrap `KafkaAvroDeserializer` in `ErrorHandlingDeserializer`. Make `DeserializationException` retryable in
+`KafkaErrorHandler`. This preserves unbounded retry and adds the configured back-off and record-specific logging.
+Test the production factory through the shared test setup. Verify repeated failures at the same offset and no
+commit past the failed record, even when a valid record follows it.
 
 I2: Make the Bekreftelse id a name-based UUID (`UUID.nameUUIDFromBytes`) from the søknad id. The id is then the same
 for each retry. This helps only if PAW deduplicates on the id, so confirm this first.
@@ -179,9 +179,9 @@ Replace ⬜ with ✅ when a step is done.
 
 | Step | Task                                          | Status |
 |------|-----------------------------------------------|--------|
-| 1    | I1: Add `ErrorHandlingDeserializer`           | ⬜      |
-| 2    | I1: Make `DeserializationException` retryable | ⬜      |
-| 3    | I1: Add integration test                      | ⬜      |
+| 1    | I1: Add `ErrorHandlingDeserializer`           | ✅      |
+| 2    | I1: Make `DeserializationException` retryable | ✅      |
+| 3    | I1: Add integration test                      | ✅      |
 | 4    | I2: Confirm deduplication with PAW            | ⬜      |
 | 5    | I2: Use name-based Bekreftelse id             | ⬜      |
 | 6    | I2: Add test                                  | ⬜      |
