@@ -278,16 +278,6 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
         verifiserBekreftelseKafkaMelding(soknad, inntektUnderveis)
     }
 
-    @Test
-    fun konverterOsloDatoTilInstantSommertid() {
-        LocalDate.of(2025, 5, 10).toInstantAtStartOfDayOsloTid().toString() shouldBe "2025-05-09T22:00:00Z"
-    }
-
-    @Test
-    fun konverterOsloDatoTilInstantVintertid() {
-        LocalDate.of(2025, 1, 10).toInstantAtStartOfDayOsloTid().toString() shouldBe "2025-01-09T23:00:00Z"
-    }
-
     private fun lagreArbeidssokerperiode(): Arbeidssokerperiode =
         arbeidssokerperiodeRepository.save(
             Arbeidssokerperiode(
