@@ -181,7 +181,7 @@ class SykepengesoknadService(
     private fun behandleUtgattSoknad(soknad: SykepengesoknadDTO) {
         arbeidssokerperiodeRepository
             .findByFnr(soknad.fnr)
-            .filter { it.sendtAvsluttet == null && it.avsluttetAarsak != AvsluttetAarsak.UTGAATT }
+            .filter { it.sendtAvsluttet == null }
             .forEach {
                 it.lagreAvsluttetAarsak(AvsluttetAarsak.UTGAATT)
                 sendPaaVegneAvStoppMelding(it)
