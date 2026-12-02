@@ -6,9 +6,11 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import no.nav.helse.flex.FNR
 import no.nav.helse.flex.FellesTestOppsett
 import no.nav.helse.flex.`should be within seconds of`
+import no.nav.helse.flex.sykepengesoknad.ARBEIDSSOKERPERIODE_START_STOPP_TOPIC
 import no.nav.helse.flex.sykepengesoknad.SOKNAD_DEAKTIVERES_ETTER_MAANEDER
 import no.nav.helse.flex.sykepengesoknad.StartStop
 import no.nav.helse.flex.sykepengesoknad.asProducerRecordKey
@@ -20,14 +22,23 @@ import no.nav.paw.arbeidssokerregisteret.api.v1.BrukerType
 import no.nav.paw.arbeidssokerregisteret.api.v1.Metadata
 import no.nav.paw.arbeidssokerregisteret.api.v1.Periode
 import no.nav.paw.bekreftelse.paavegneav.v1.vo.Start
+import org.apache.kafka.clients.admin.Admin
+import org.apache.kafka.clients.admin.AlterConfigOp
+import org.apache.kafka.clients.admin.ConfigEntry
+import org.apache.kafka.common.KafkaException
+import org.apache.kafka.common.config.ConfigResource
+import org.apache.kafka.common.config.TopicConfig
+import org.apache.kafka.common.errors.RecordTooLargeException
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import java.time.Instant
 import java.time.LocalDate
 import java.util.*
+import java.util.concurrent.ExecutionException
 
 class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
     @BeforeEach
@@ -42,6 +53,39 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
     private val vedtaksperiodeFom = LocalDate.now().minusMonths(1)
     private val vedtaksperiodeTom = LocalDate.now().plusMonths(2)
     private val kafkaRecordKey = -3771L
+
+    @ParameterizedTest
+    @EnumSource(StartStop::class)
+    fun `Ruller tilbake databaseendring når StartStoppMelding avvises av Kafka`(operation: StartStop) {
+        val arbeidssokerperiode =
+            when (operation) {
+                StartStop.START -> lagreAvsluttetArbeidssokerperiode()
+                StartStop.STOPP -> lagreArbeidssokerperiode()
+            }
+        val opprinneligArbeidssokerperiode = hentArbeidssokerperiode(arbeidssokerperiode.id!!)
+        val periodeId =
+            when (operation) {
+                StartStop.START -> UUID.randomUUID().toString()
+                StartStop.STOPP -> arbeidssokerregisterperiodeId
+            }
+
+        // Sikrer at vi kan teste rollback av databaseendringer ved å tvinge frem en exception.
+        medAvvistStartStoppMelding {
+            assertThrows<KafkaException> {
+                arbeidssokerperiodeService.behandlePeriode(
+                    lagKafkaPeriode(periodeId, erAvsluttet = operation == StartStop.STOPP),
+                )
+            }.cause.shouldBeInstanceOf<ExecutionException>().cause.shouldBeInstanceOf<RecordTooLargeException>()
+        }
+
+        hentArbeidssokerperiode(arbeidssokerperiode.id) shouldBe opprinneligArbeidssokerperiode
+        arbeidssokerperiodeStartStoppConsumer.waitForRecords(0)
+
+        // PaaVegneAvMelding sendes før StartStoppMelding kan feile.
+        if (operation == StartStop.START) {
+            verifiserPaaVegneAvStartMelding(periodeId)
+        }
+    }
 
     @Nested
     inner class AvsluttetArbeidssokerregisterPeriode {
@@ -315,6 +359,46 @@ class ArbeidssokerperiodeServiceIntegrationTest : FellesTestOppsett() {
         arbeidssokerperiodeService.behandlePeriode(lagKafkaPeriode(arbeidssokerregisterperiodeId, erAvsluttet = true))
 
     private fun hentArbeidssokerperiode(id: String): Arbeidssokerperiode = arbeidssokerperiodeRepository.findById(id).get()
+
+    // Senker max.message.bytes for å simulere at Kafka avviser meldingen og kaster exception.
+    private fun medAvvistStartStoppMelding(test: () -> Unit) {
+        Admin.create(kafkaConfig.brokerConfig).use { admin ->
+            val topic = ConfigResource(ConfigResource.Type.TOPIC, ARBEIDSSOKERPERIODE_START_STOPP_TOPIC)
+            val opprinneligGrense =
+                admin
+                    .describeConfigs(listOf(topic))
+                    .all()
+                    .get()
+                    .getValue(topic)
+                    .get(TopicConfig.MAX_MESSAGE_BYTES_CONFIG)
+            try {
+                admin.endreTopicMaxMessageBytes(topic, "1")
+                test()
+            } finally {
+                admin.endreTopicMaxMessageBytes(
+                    topic,
+                    if (opprinneligGrense.isDefault) null else opprinneligGrense.value(),
+                )
+            }
+        }
+    }
+
+    private fun Admin.endreTopicMaxMessageBytes(
+        topic: ConfigResource,
+        grense: String?,
+    ) {
+        incrementalAlterConfigs(
+            mapOf(
+                topic to
+                    listOf(
+                        AlterConfigOp(
+                            ConfigEntry(TopicConfig.MAX_MESSAGE_BYTES_CONFIG, grense),
+                            if (grense == null) AlterConfigOp.OpType.DELETE else AlterConfigOp.OpType.SET,
+                        ),
+                    ),
+            ),
+        ).all().get()
+    }
 
     private fun hentArbeidssokerperiodeMedPeriodeId(arbeidssokerregisterperiodeId: String): Arbeidssokerperiode =
         arbeidssokerperiodeRepository.findByArbeidssokerregisterperiodeId(arbeidssokerregisterperiodeId).single()
