@@ -98,7 +98,8 @@ commit past the failed record, even when a valid record follows it.
 I2: Make the Bekreftelse id a name-based UUID (`UUID.nameUUIDFromBytes`) from the søknad id. The id is then the same
 for each retry. This helps only if PAW deduplicates on the id, so confirm this first.
 
-I3: Call `.get()` on the send, as the Avro producers do. Then a failed send uses the same retry rules as other errors.
+I3: Call `.get()` on the send. Wrap `ExecutionException` in `KafkaException`, so Spring rolls back the database
+transaction. Then a failed send uses the same retry rules as other errors.
 
 I4: Move the save and the send to one `@Transactional` service method. The controller calls this method. The PaaVegneAv
 producer waits for the ack, so a failed send rolls back the save. The method updates the same fields as
@@ -133,7 +134,8 @@ I9: Remove the annotation. No code uses it.
    not, stop work on I2.
 5. I2: Add the søknad id to `BekreftelseMelding`. Make `lagBekreftelse` use a name-based UUID from it as the id.
 6. I2: Add a test. Expected result: two sends for the same søknad have the same Bekreftelse id.
-7. I3: Call `.get()` on the send in `ArbeidssokerperiodeStartStoppProducer.send`.
+7. I3: Call `.get()` on the send in `ArbeidssokerperiodeStartStoppProducer.send`. Wrap `ExecutionException` in
+   `KafkaException` to trigger rollback.
 8. I3: Add a test. Expected result: a failed send of a `StartStoppMelding` rolls back the database change.
 9. I4: Move the save and the send in `updateArbeidssokerperiodeId` to one `@Transactional` service method. Make the
    method update the same fields as `restartArbeidssokerperiode`.
@@ -175,6 +177,10 @@ I9: Remove the annotation. No code uses it.
 - I2, step 4: PAW confirmed that they ignore a Bekreftelse with an id that they already have.
 - I2, step 6: the test simulates a failed commit. It deletes the `periodebekreftelse` row and processes the same
   søknad again.
+- I3: Verification showed that `.get()` alone does not trigger rollback. `ExecutionException` is a checked exception.
+  The user selected wrapping it in `KafkaException` in the producer.
+- Outside I3: The Avro producers also call `.get()` without wrapping `ExecutionException`. Their asynchronous send
+  failures do not trigger rollback by default. This needs a separate fix.
 
 ## Progress
 
@@ -188,8 +194,8 @@ Replace ⬜ with ✅ when a step is done.
 | 4    | I2: Confirm deduplication with PAW            | ✅      |
 | 5    | I2: Use name-based Bekreftelse id             | ✅      |
 | 6    | I2: Add test                                  | ✅      |
-| 7    | I3: Wait for ack of `StartStoppMelding`       | ⬜      |
-| 8    | I3: Add test                                  | ⬜      |
+| 7    | I3: Wait for ack of `StartStoppMelding`       | ✅      |
+| 8    | I3: Add test                                  | ✅      |
 | 9    | I4: Make Flow F id update transactional       | ⬜      |
 | 10   | I4: Add tests                                 | ⬜      |
 | 11   | I5: Confirm grace replacement with PAW        | ⬜      |

@@ -9,10 +9,12 @@ import no.nav.helse.flex.objectMapper
 import no.nav.helse.flex.serialisertTilString
 import org.apache.kafka.clients.producer.Producer
 import org.apache.kafka.clients.producer.ProducerRecord
+import org.apache.kafka.common.KafkaException
 import org.springframework.stereotype.Component
 import tools.jackson.module.kotlin.readValue
 import java.time.Instant
 import java.util.*
+import java.util.concurrent.ExecutionException
 
 @Component
 class ArbeidssokerperiodeStartStoppProducer(
@@ -34,13 +36,22 @@ class ArbeidssokerperiodeStartStoppProducer(
             ),
         )
 
-        kafkaProducer.send(
-            ProducerRecord(
-                ARBEIDSSOKERPERIODE_START_STOPP_TOPIC,
-                startStoppMelding.fnr.asProducerRecordKey(),
-                startStoppMelding.serialisertTilString(),
-            ),
-        )
+        try {
+            kafkaProducer
+                .send(
+                    ProducerRecord(
+                        ARBEIDSSOKERPERIODE_START_STOPP_TOPIC,
+                        startStoppMelding.fnr.asProducerRecordKey(),
+                        startStoppMelding.serialisertTilString(),
+                    ),
+                ).get()
+            // Kast RuntimeException for å sikret rollback av transaksjon.
+        } catch (e: ExecutionException) {
+            throw KafkaException(
+                "Feilet ved publisering av StartStoppMelding for vedtaksperiode: ${startStoppMelding.vedtaksperiodeId}.",
+                e,
+            )
+        }
 
         log.info(
             "Publisert StartStoppMelding med operation: ${startStoppMelding.operation} for " +

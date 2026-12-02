@@ -175,7 +175,7 @@ Søknader with other types or statuses are acknowledged and ignored (`behandleSo
 5. `ArbeidssokerperiodePaaVegneAvProducer.send(PaaVegneAvStartMelding)` sends a PaaVegneAv `Start` and waits for the
    ack.
 6. `ArbeidssokerperiodeStartStoppProducer.send` sends a `START` `StartStoppMelding` with
-   `tidspunkt = Periode.startet.tidspunkt`. It does not wait for the ack.
+   `tidspunkt = Periode.startet.tidspunkt` and waits for the broker ack.
 7. The transaction commits. The listener acknowledges the offset.
 
 **Outputs:** One updated `arbeidssokerperiode` row. One PaaVegneAv `Start`. One `START` message.
@@ -194,8 +194,8 @@ Søknader with other types or statuses are acknowledged and ignored (`behandleSo
 3. `ArbeidssokerperiodeService` keeps rows with `avsluttet_mottatt IS NULL`.
 4. For each row, `avsluttArbeidssokerperiode` updates `avsluttet_mottatt = now` and
    `avsluttet_tidspunkt = Periode.avsluttet.tidspunkt`.
-5. For each row, `ArbeidssokerperiodeStartStoppProducer.send` sends a `STOPP` `StartStoppMelding`. It does not wait for
-   the ack.
+5. For each row, `ArbeidssokerperiodeStartStoppProducer.send` sends a `STOPP` `StartStoppMelding` and waits for the
+   broker ack.
 6. The transaction commits. The listener acknowledges the offset.
 
 **Outputs:** Zero or more updated `arbeidssokerperiode` rows. One `STOPP` message for each row.
@@ -272,13 +272,12 @@ saved row in place.
 **Partial failures:**
 
 - The Kafka producers are not transactional. A send is not part of the database transaction.
-- The Avro producers (PaaVegneAv and Bekreftelse) wait for the broker ack inside the transaction. A send failure
-  throws, and the database transaction rolls back. The database and Kafka stay consistent in this case.
+- All producers wait for the broker ack (`.get()`). In Flows A through E, the send runs inside the database
+  transaction. `ArbeidssokerperiodeStartStoppProducer` wraps `ExecutionException` in `KafkaException`, so a failed
+  Start/Stopp send rolls back the database transaction.
 - If the send succeeds and the commit then fails, the message is out and the row is not. The retry sends the message
   again. For Bekreftelse, the retry uses the same id, because the id is a name-based UUID of the søknad id. PAW
   ignores a Bekreftelse with an id that it already has.
-- `ArbeidssokerperiodeStartStoppProducer` does not wait for the ack and has no callback. A failed async send is lost.
-  The transaction still commits. `tasks/fix-architecture-review-issues.md` (I3) describes the fix.
 - Flow F saves first and sends after, without a transaction. A failed send leaves the new `arbeidssokerregisterperiode_id` in
   the database without a PaaVegneAv `Start`. An id that is not a UUID is saved, and then the producer throws.
   `tasks/fix-architecture-review-issues.md` (I4) describes the fix.
@@ -400,7 +399,7 @@ No flow updates a `periodebekreftelse` row after insert. Flow G deletes rows.
 7. Every PaaVegneAv and Bekreftelse message uses `kafka_record_key` from `paw-kafka-key-generator` as key. **(verified)** The only source of `kafkaRecordKey` is Flow A.
 8. Every `StartStoppMelding` uses the name-based UUID of `fnr` as key. **(verified)** `asProducerRecordKey`.
 9. A PaaVegneAv or Bekreftelse send must succeed before the database transaction commits. **(verified)** `.get()` inside `@Transactional`.
-10. A `StartStoppMelding` send is not part of the commit decision. **(verified)** No `.get()` and no callback.
+10. A `StartStoppMelding` send must succeed before the database transaction commits. **(verified)** `.get()` inside `@Transactional`, with `ExecutionException` wrapped in `KafkaException`.
 11. One `flex.sykepengesoknad` record is one database transaction. **(verified)** `@Transactional` on `behandleSoknad`.
 12. One `paw.arbeidssokerperioder-v1` record is one database transaction. **(verified)** `@Transactional` on `behandlePeriode`.
 13. Kafka offsets are committed only after processing. **(verified)** `enable.auto.commit=false`, `MANUAL_IMMEDIATE`, and `acknowledge()` after the service call.
