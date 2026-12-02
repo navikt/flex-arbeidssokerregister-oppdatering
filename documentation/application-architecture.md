@@ -113,7 +113,7 @@ transaction rolls back. See section 2.0 for the retry behavior.
         the ack.
    - Else: `ArbeidssokerperiodeBekreftelseProducer.send` sends a `Bekreftelse` and waits for the ack.
      `periodeStart` is `soknad.fom` at 00:00 Europe/Oslo. `periodeSlutt` is `soknad.tom + 1 day` at 00:00
-     Europe/Oslo. `fortsattArbeidssoker` is always `true`. A new random UUID is the Bekreftelse id.
+     Europe/Oslo. `fortsattArbeidssoker` is always `true`. The Bekreftelse id is a name-based UUID of the søknad id.
 10. The transaction commits. The listener acknowledges the offset.
 
 **Outputs:** One `periodebekreftelse` row. Either one PaaVegneAv `Stopp` (plus an update of `arbeidssokerperiode`) or
@@ -275,8 +275,8 @@ saved row in place.
 - The Avro producers (PaaVegneAv and Bekreftelse) wait for the broker ack inside the transaction. A send failure
   throws, and the database transaction rolls back. The database and Kafka stay consistent in this case.
 - If the send succeeds and the commit then fails, the message is out and the row is not. The retry sends the message
-  again. For Bekreftelse, the retry uses a new random UUID. `tasks/fix-architecture-review-issues.md` (I2) describes
-  the fix.
+  again. For Bekreftelse, the retry uses the same id, because the id is a name-based UUID of the søknad id. PAW
+  ignores a Bekreftelse with an id that it already has.
 - `ArbeidssokerperiodeStartStoppProducer` does not wait for the ack and has no callback. A failed async send is lost.
   The transaction still commits. `tasks/fix-architecture-review-issues.md` (I3) describes the fix.
 - Flow F saves first and sends after, without a transaction. A failed send leaves the new `arbeidssokerregisterperiode_id` in

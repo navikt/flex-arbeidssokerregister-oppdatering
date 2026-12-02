@@ -172,6 +172,9 @@ I9: Remove the annotation. No code uses it.
   change the flows, the error handling and the locks that the task depends on.
 - Do the steps for one issue in order. The steps for different issues are independent, except for I6. I6 depends
   on I4 and I5.
+- I2, step 4: PAW confirmed that they ignore a Bekreftelse with an id that they already have.
+- I2, step 6: the test simulates a failed commit. It deletes the `periodebekreftelse` row and processes the same
+  søknad again.
 
 ## Progress
 
@@ -182,9 +185,9 @@ Replace ⬜ with ✅ when a step is done.
 | 1    | I1: Add `ErrorHandlingDeserializer`           | ✅      |
 | 2    | I1: Make `DeserializationException` retryable | ✅      |
 | 3    | I1: Add integration test                      | ✅      |
-| 4    | I2: Confirm deduplication with PAW            | ⬜      |
-| 5    | I2: Use name-based Bekreftelse id             | ⬜      |
-| 6    | I2: Add test                                  | ⬜      |
+| 4    | I2: Confirm deduplication with PAW            | ✅      |
+| 5    | I2: Use name-based Bekreftelse id             | ✅      |
+| 6    | I2: Add test                                  | ✅      |
 | 7    | I3: Wait for ack of `StartStoppMelding`       | ⬜      |
 | 8    | I3: Add test                                  | ⬜      |
 | 9    | I4: Make Flow F id update transactional       | ⬜      |

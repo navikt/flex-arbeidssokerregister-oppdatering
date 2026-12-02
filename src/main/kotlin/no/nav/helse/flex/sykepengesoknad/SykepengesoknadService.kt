@@ -209,6 +209,7 @@ class SykepengesoknadService(
                         "Mangler periodeId i arbeidssøkerregisteret for søknad: ${sykepengesoknadDTO.id} med " +
                             "arbeidssøkerperiode: ${arbeidssokerperiode.id}."
                     },
+                sykepengesoknadId = sykepengesoknadDTO.id,
                 fnr = sykepengesoknadDTO.fnr,
                 periodeStart =
                     requireNotNull(sykepengesoknadDTO.fom) {
