@@ -278,6 +278,22 @@ class PeriodebekreftelseIntegrationTest : FellesTestOppsett() {
         verifiserBekreftelseKafkaMelding(soknad, inntektUnderveis)
     }
 
+    @Test
+    fun `Ny sending av Bekreftelse for samme søknad har samme id`() {
+        lagreArbeidssokerperiode()
+
+        val soknad = lagSendtSoknad(fortsattArbeidssoker = true, inntektUnderveis = false)
+        sykepengesoknadService.behandleSoknad(soknad)
+
+        // Simulerer at commit feilet etter sending, slik at søknaden blir behandlet på nytt.
+        periodebekreftelseRepository.deleteAll()
+        sykepengesoknadService.behandleSoknad(soknad)
+
+        bekreftelseConsumer.waitForRecords(2).map { it.value().id }.also { ider ->
+            ider.toSet().single() shouldBe UUID.nameUUIDFromBytes(soknad.id.toByteArray())
+        }
+    }
+
     private fun lagreArbeidssokerperiode(): Arbeidssokerperiode =
         arbeidssokerperiodeRepository.save(
             Arbeidssokerperiode(

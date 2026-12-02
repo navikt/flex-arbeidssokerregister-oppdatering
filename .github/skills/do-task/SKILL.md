@@ -14,7 +14,8 @@ You verify the step and mark it as done.
 ## Input
 
 1. If the user gives no task file, list the files in `tasks/`.
-2. Ask the user to select a file with the `ask_user` tool.
+2. Ask the user to select a file with the `ask_user` tool. Do not list the file `tasks/TEMPLATE.md`.
+   That is template for new tasks.
 3. Ask the user to select a step number with the `ask_user` tool.
 4. If the user gives no step number, select the first step with ⬜ in the progress table.
 
@@ -51,9 +52,8 @@ Do not guess. A wrong guess gives a wrong change.
 6. Ask the user to confirm the expected result after the deploy.
 7. If the step is an investigation step, write the result in the file that the step names.
    If the step names no file, write the result in the Notes of the task file.
-8. If asked to commit, create a new branch with the name `do-task-<task file name>`. Commit the change with a 
-   norwegian commit message and a body that contains the step number(s) and a summary of the step 
-   changes. 
+8. If asked to commit, create a new branch with a descriptive branch name, prefixed with `task-`. Commit the change using 
+   a norwegian commit message and a body that contains what is changed in a bullet list. Omit the task step numbers.
 
 ## Verification
 

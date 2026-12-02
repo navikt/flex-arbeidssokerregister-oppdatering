@@ -70,7 +70,8 @@ class ArbeidssokerperiodeBekreftelseProducer(
         Bekreftelse(
             UUID.fromString(periodeBekreftelse.arbeidssokerregisterPeriodeId),
             Bekreftelsesloesning.FRISKMELDT_TIL_ARBEIDSFORMIDLING,
-            UUID.randomUUID(),
+            // En retry etter en feilet commit gir samme id. Da kan PAW ignorere duplikatet.
+            UUID.nameUUIDFromBytes(periodeBekreftelse.sykepengesoknadId.toByteArray()),
             Svar(
                 Metadata(
                     Instant.now(),
@@ -96,6 +97,7 @@ data class BekreftelseMelding(
     val kafkaKey: Long,
     val arbeidssokerperiodeId: String,
     val arbeidssokerregisterPeriodeId: String,
+    val sykepengesoknadId: String,
     val fnr: String,
     val periodeStart: Instant,
     val periodeSlutt: Instant,
