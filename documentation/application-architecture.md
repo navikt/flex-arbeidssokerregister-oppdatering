@@ -49,9 +49,12 @@ These rules apply to all Kafka consumers. Source: `KafkaConfig`, `KafkaErrorHand
   - The difference is a design decision. Reason: data in dev is less predictable.
 - `SykepengesoknadListener` parses the JSON value outside the `try` block. A parse error is retried forever in all
   clusters, also in dev. This is a design decision. Reason: it shows changes in the søknad format in dev.
-- `avroKafkaListenerContainerFactory` has no `ErrorHandlingDeserializer`. A record on `paw.arbeidssokerperioder-v1`
-  that cannot be deserialized makes the container poll the same offset again in a loop with no back-off, in all
-  clusters. `tasks/fix-architecture-review-issues.md` (I1) describes the fix.
+- `avroKafkaListenerContainerFactory` wraps `KafkaAvroDeserializer` in `ErrorHandlingDeserializer`. A value on
+  `paw.arbeidssokerperioder-v1` that cannot be deserialized goes to `KafkaErrorHandler`, before the listener runs.
+  `DeserializationException` is retryable. The handler retries with the back-off above in all clusters, without
+  acknowledging the record or advancing the committed offset past it.
+  A deserialization error must be investigated. The developers monitor Kafka consumption and the error logs,
+  which include the topic, partition and offset.
 
 ### 2.1 Flow A: New vedtaksperiode (søknad with status FREMTIDIG)
 
