@@ -28,7 +28,7 @@ This file collects them. Each issue has an id, for example `I1`.
   can run between the check and the commit. Flow E then finds no row, and the end of the registry period is lost.
 - I7: `SykepengesoknadService.behandleUtgattSoknad` filters on `avsluttetAarsak != UTGAATT`. The filter has no effect.
   Only `lagreAvsluttetAarsak` writes `avsluttet_aarsak`, and it always sets `sendt_avsluttet` too.
-- I8: The migration `v21__slett_bigquery_datastream_grants.sql` starts with a lowercase `v`. Flyway does not recognize
+- I8: The migration `V27__slett_bigquery_datastream_grants.sql` starts with a lowercase `v`. Flyway does not recognize
   the name and skips the file with no error. The app user can still have `REPLICATION`.
 - I9: `Application` has `@EnableScheduling`, but no `@Scheduled` method exists in `src/main`.
 
@@ -55,8 +55,8 @@ This file collects them. Each issue has an id, for example `I1`.
   finds the row.
 - I6: The lock is transaction-scoped. PostgreSQL releases it at commit or rollback.
 - I7: `behandleUtgattSoknad` filters only on `sendtAvsluttet == null`.
-- I8: A new migration `V27` contains the SQL from `v21__slett_bigquery_datastream_grants.sql`.
-- I8: The file `v21__slett_bigquery_datastream_grants.sql` is deleted.
+- I8: A new migration `V27` contains the SQL from `V27__slett_bigquery_datastream_grants.sql`.
+- I8: The file `V27__slett_bigquery_datastream_grants.sql` is deleted.
 - I8: The application starts, and Flyway validation passes.
 - I9: `Application` has no `@EnableScheduling`.
 - The behavior for records that can be deserialized does not change. All tests pass.
@@ -152,7 +152,7 @@ I9: Remove the annotation. No code uses it.
 16. I6: Add tests. Expected result: two concurrent transactions for the same `fnr` run in sequence, and no update is
     lost. A Flow E record that comes during Flow A finds the new row.
 17. I7: Remove the filter `avsluttetAarsak != UTGAATT` in `behandleUtgattSoknad`. Expected result: all tests pass.
-18. I8: Add `V27__slett_bigquery_datastream_grants.sql` with the SQL from `v21__slett_bigquery_datastream_grants.sql`.
+18. I8: Add `V27__slett_bigquery_datastream_grants.sql` with the SQL from `V27__slett_bigquery_datastream_grants.sql`.
     Delete the `v21` file.
 19. I8: Deploy the application to dev. Expected result: Flyway applies V27, and the app user has `NOREPLICATION`.
 20. I9: Remove `@EnableScheduling` from `Application`. Expected result: all tests pass.
@@ -205,7 +205,7 @@ Replace ⬜ with ✅ when a step is done.
 | 15   | I6: Take lock in each flow                    | ⬜      |
 | 16   | I6: Add concurrency tests                     | ⬜      |
 | 17   | I7: Remove redundant Flow C filter            | ⬜      |
-| 18   | I8: Move `v21` SQL to `V27`                   | ⬜      |
-| 19   | I8: Verify migration in dev                   | ⬜      |
+| 18   | I8: Move `v21` SQL to `V27`                   | ✅      |
+| 19   | I8: Verify migration in dev                   | ✅      |
 | 20   | I9: Remove `@EnableScheduling`                | ✅      |
 | 21   | Verify architecture document is updated       | ⬜      |
