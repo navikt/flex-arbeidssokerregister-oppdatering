@@ -114,7 +114,9 @@ transaction, before the first read of `arbeidssokerperiode`. Use the `fnr` as th
 processing for one person runs in sequence. Flow E gets the `fnr` from `Periode.identitetsnummer`. Flow F has only the
 row id. It must read the row, take the lock, and then read the row again. Flow A takes the lock before its HTTP calls,
 and holds it during them. This closes the race with Flow E. It is acceptable, because the lock blocks only one person.
-Do I6 after I4 and I5, because it uses their service methods.
+Do I6 for `behandleSoknad` and `behandlePeriode` first. Add the lock to the service methods from I4 and I5 when
+they exist. Reason: I4 and I5 depend on changes in `restart-paa-vegne-av-from-new-applications.md`.
+In `behandleSoknad`, take the lock only for søknader that a flow handles. Other søknader then do no database call.
 
 I7: Remove the filter. The existing tests for Flow C must verify that the behavior does not change.
 
@@ -148,15 +150,18 @@ I9: Remove the annotation. No code uses it.
 13. I5: Add tests. Expected result: an active PaaVegneAv gets a new `Start`. A stopped PaaVegneAv gets no `Start`.
 14. I6: Add a repository method in `ArbeidssokerperiodeRepository` that takes a transaction-scoped advisory lock for
     an `fnr`.
-15. I6: Call the lock method first in `behandleSoknad`, `behandlePeriode` and the service methods from I4 and I5.
+15. I6: Call the lock method first in `behandleSoknad` and `behandlePeriode`.
 16. I6: Add tests. Expected result: two concurrent transactions for the same `fnr` run in sequence, and no update is
     lost. A Flow E record that comes during Flow A finds the new row.
-17. I7: Remove the filter `avsluttetAarsak != UTGAATT` in `behandleUtgattSoknad`. Expected result: all tests pass.
-18. I8: Add `V27__slett_bigquery_datastream_grants.sql` with the SQL from `V27__slett_bigquery_datastream_grants.sql`.
+17. I6: Call the lock method first in the service methods from I4 and I5. Do this step together with I4 and I5.
+18. I6: Add tests for Flow F. Expected result: a Flow F update and a concurrent Flow E record for the same `fnr` run
+    in sequence, and no update is lost.
+19. I7: Remove the filter `avsluttetAarsak != UTGAATT` in `behandleUtgattSoknad`. Expected result: all tests pass.
+20. I8: Add `V27__slett_bigquery_datastream_grants.sql` with the SQL from `V27__slett_bigquery_datastream_grants.sql`.
     Delete the `v21` file.
-19. I8: Deploy the application to dev. Expected result: Flyway applies V27, and the app user has `NOREPLICATION`.
-20. I9: Remove `@EnableScheduling` from `Application`. Expected result: all tests pass.
-21. Search for `fix-architecture-review-issues.md` in `documentation/application-architecture.md`. Expected result: no
+21. I8: Deploy the application to dev. Expected result: Flyway applies V27, and the app user has `NOREPLICATION`.
+22. I9: Remove `@EnableScheduling` from `Application`. Expected result: all tests pass.
+23. Search for `fix-architecture-review-issues.md` in `documentation/application-architecture.md`. Expected result: no
     matches for the issues that are done.
 
 ## Progress
@@ -178,11 +183,13 @@ Replace ⬜ with ✅ when a step is done.
 | 11   | I5: Confirm grace replacement with PAW        | ⬜      |
 | 12   | I5: Send `Start` from `oppdater-tom`          | ⬜      |
 | 13   | I5: Add tests                                 | ⬜      |
-| 14   | I6: Add advisory lock method                  | ⬜      |
-| 15   | I6: Take lock in each flow                    | ⬜      |
-| 16   | I6: Add concurrency tests                     | ⬜      |
-| 17   | I7: Remove redundant Flow C filter            | ✅      |
-| 18   | I8: Move `v21` SQL to `V27`                   | ✅      |
-| 19   | I8: Verify migration in dev                   | ✅      |
-| 20   | I9: Remove `@EnableScheduling`                | ✅      |
-| 21   | Verify architecture document is updated       | ⬜      |
+| 14   | I6: Add advisory lock method                  | ✅      |
+| 15   | I6: Take lock in Flows A–E                    | ✅      |
+| 16   | I6: Add concurrency tests                     | ✅      |
+| 17   | I6: Take lock in Flow F (with I4 and I5)      | ⬜      |
+| 18   | I6: Add Flow F concurrency tests              | ⬜      |
+| 19   | I7: Remove redundant Flow C filter            | ✅      |
+| 20   | I8: Move `v21` SQL to `V27`                   | ✅      |
+| 21   | I8: Verify migration in dev                   | ✅      |
+| 22   | I9: Remove `@EnableScheduling`                | ✅      |
+| 23   | Verify architecture document is updated       | ⬜      |

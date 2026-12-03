@@ -26,6 +26,8 @@ class ArbeidssokerperiodeService(
 
     @Transactional
     fun behandlePeriode(periode: Periode) {
+        arbeidssokerperiodeRepository.lockForFnr(periode.identitetsnummer)
+
         if (periode.avsluttet == null) {
             behandleStartetPeriode(periode)
         } else {

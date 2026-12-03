@@ -1,6 +1,5 @@
 package no.nav.helse.flex.sykepengesoknad
 
-import no.nav.helse.flex.EnvironmentToggles
 import no.nav.helse.flex.arbeidssokerperiode.Arbeidssokerperiode
 import no.nav.helse.flex.arbeidssokerperiode.ArbeidssokerperiodeRepository
 import no.nav.helse.flex.arbeidssokerperiode.AvsluttetAarsak
@@ -29,12 +28,19 @@ class SykepengesoknadService(
     private val periodebekreftelseRepository: PeriodebekreftelseRepository,
     private val paaVegneAvProducer: ArbeidssokerperiodePaaVegneAvProducer,
     private val bekreftelseProducer: ArbeidssokerperiodeBekreftelseProducer,
-    private val environmentToggles: EnvironmentToggles,
 ) {
     private val log = logger()
 
     @Transactional
     fun behandleSoknad(soknad: SykepengesoknadDTO) {
+        if (!soknad.erFriskTilArbeidSoknadSomBehandles()) {
+            return
+        }
+
+        // Låsen tas før kall til Arbeidssøkerregisteret, slik at en avsluttet periode fra Arbeidssøkerregisteret
+        // kommer samtidig venter på commit og finner den nye raden.
+        arbeidssokerperiodeRepository.lockForFnr(soknad.fnr)
+
         when {
             soknad.erFremtidigFriskTilArbeidSoknad() -> behandleVedtaksperiode(soknad)
             soknad.erSendtFriskTilArbeidSoknad() -> behandleBekreftelse(soknad)
@@ -257,6 +263,9 @@ class SykepengesoknadService(
 
     private fun hentArbeidssokerperiodeId(fnr: String): List<ArbeidssokerperiodeResponse> =
         arbeidssokerregisterClient.hentSisteArbeidssokerperiode(ArbeidssokerperiodeRequest(fnr))
+
+    private fun SykepengesoknadDTO.erFriskTilArbeidSoknadSomBehandles() =
+        erFremtidigFriskTilArbeidSoknad() || erSendtFriskTilArbeidSoknad() || erUtgaattFriskTilArbeidSoknad()
 
     private fun SykepengesoknadDTO.erFremtidigFriskTilArbeidSoknad() =
         type == SoknadstypeDTO.FRISKMELDT_TIL_ARBEIDSFORMIDLING && status == SoknadsstatusDTO.FREMTIDIG

@@ -1,6 +1,7 @@
 package no.nav.helse.flex.arbeidssokerperiode
 
 import org.springframework.data.annotation.Id
+import org.springframework.data.jdbc.repository.query.Query
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import org.springframework.data.repository.CrudRepository
@@ -15,6 +16,11 @@ interface ArbeidssokerperiodeRepository : CrudRepository<Arbeidssokerperiode, St
     fun findByArbeidssokerregisterperiodeId(id: String): List<Arbeidssokerperiode>
 
     fun findByFnr(fnr: String): List<Arbeidssokerperiode>
+
+    // Låsen sørger for at transaksjoner som leser og så skriver rader for samme person ikke gjøres samtidig.
+    // PostgreSQL frigir låsen ved commit eller rollback.
+    @Query("SELECT 1 FROM pg_advisory_xact_lock(hashtext(:fnr))")
+    fun lockForFnr(fnr: String): Int
 }
 
 @Table("arbeidssokerperiode")
