@@ -223,10 +223,10 @@ saved row in place.
 
 `oppdater-arbeidssokerperiode-id` does not set `sendt_paavegneav`, and does not clear `avsluttet_mottatt` and
 `avsluttet_tidspunkt`. If the old registry period ended, Flow E ignores the end of the new registry period.
-`tasks/fix-architecture-review-issues.md` (I4) describes the fix.
+`tasks/restart-paa-vegne-av-from-new-applications.md` (I4) describes the fix.
 
 `oppdater-tom` sends no new PaaVegneAv `Start`. The grace period in Arbeidssøkerregisteret still uses the old `tom`.
-`tasks/fix-architecture-review-issues.md` (I5) describes the fix.
+`tasks/restart-paa-vegne-av-from-new-applications.md` (I5) describes the fix.
 
 ### 2.7 Flow G: Test data reset (dev only)
 
@@ -279,7 +279,7 @@ saved row in place.
   ignores a Bekreftelse with an id that it already has.
 - Flow F saves first and sends after, without a transaction. A failed send leaves the new `arbeidssokerregisterperiode_id` in
   the database without a PaaVegneAv `Start`. An id that is not a UUID is saved, and then the producer throws.
-  `tasks/fix-architecture-review-issues.md` (I4) describes the fix.
+  `tasks/restart-paa-vegne-av-from-new-applications.md` (I4) describes the fix.
 
 ## 3. Data stores
 
