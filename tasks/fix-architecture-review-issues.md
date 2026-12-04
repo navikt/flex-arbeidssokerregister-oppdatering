@@ -114,8 +114,8 @@ transaction, before the first read of `arbeidssokerperiode`. Use the `fnr` as th
 processing for one person runs in sequence. Flow E gets the `fnr` from `Periode.identitetsnummer`. Flow F has only the
 row id. It must read the row, take the lock, and then read the row again. Flow A takes the lock before its HTTP calls,
 and holds it during them. This closes the race with Flow E. It is acceptable, because the lock blocks only one person.
-Do I6 for `behandleSoknad` and `behandlePeriode` first. Add the lock to the service methods from I4 and I5 when
-they exist. Reason: I4 and I5 depend on changes in `restart-paa-vegne-av-from-new-applications.md`.
+Do I6 for `behandleSoknad` and `behandlePeriode` here. The lock for Flow F is in
+`restart-paa-vegne-av-from-new-applications.md`, together with I4 and I5.
 In `behandleSoknad`, take the lock only for søknader that a flow handles. Other søknader then do no database call.
 
 I7: Remove the filter. The existing tests for Flow C must verify that the behavior does not change.
@@ -164,9 +164,17 @@ I9: Remove the annotation. No code uses it.
 23. Search for `fix-architecture-review-issues.md` in `documentation/application-architecture.md`. Expected result: no
     matches for the issues that are done.
 
+## Notes
+
+- Steps 9, 10, 12, 13, 17, 18 and 23 moved to `tasks/restart-paa-vegne-av-from-new-applications.md`. Reason: I4, I5
+  and the Flow F lock depend on the responsibility state from that task. That task also updates the architecture
+  document.
+- Step 11: PAW matches on the registry period id. A new PaaVegneAv `Start` from the same `loesning` replaces the old
+  one, so a second `Start` replaces `graceMS`. PAW does not use `graceMS` actively today.
+
 ## Progress
 
-Replace ⬜ with ✅ when a step is done.
+Replace ⬜ with ✅ when a step is done. `Moved` means that the step is in another task file.
 
 | Step | Task                                          | Status |
 |------|-----------------------------------------------|--------|
@@ -178,18 +186,18 @@ Replace ⬜ with ✅ when a step is done.
 | 6    | I2: Add test                                  | ✅      |
 | 7    | I3: Wait for ack of `StartStoppMelding`       | ✅      |
 | 8    | I3: Add test                                  | ✅      |
-| 9    | I4: Make Flow F id update transactional       | ⬜      |
-| 10   | I4: Add tests                                 | ⬜      |
-| 11   | I5: Confirm grace replacement with PAW        | ⬜      |
-| 12   | I5: Send `Start` from `oppdater-tom`          | ⬜      |
-| 13   | I5: Add tests                                 | ⬜      |
+| 9    | I4: Make Flow F id update transactional       | Moved  |
+| 10   | I4: Add tests                                 | Moved  |
+| 11   | I5: Confirm grace replacement with PAW        | ✅      |
+| 12   | I5: Send `Start` from `oppdater-tom`          | Moved  |
+| 13   | I5: Add tests                                 | Moved  |
 | 14   | I6: Add advisory lock method                  | ✅      |
 | 15   | I6: Take lock in Flows A–E                    | ✅      |
 | 16   | I6: Add concurrency tests                     | ✅      |
-| 17   | I6: Take lock in Flow F (with I4 and I5)      | ⬜      |
-| 18   | I6: Add Flow F concurrency tests              | ⬜      |
+| 17   | I6: Take lock in Flow F (with I4 and I5)      | Moved  |
+| 18   | I6: Add Flow F concurrency tests              | Moved  |
 | 19   | I7: Remove redundant Flow C filter            | ✅      |
 | 20   | I8: Move `v21` SQL to `V27`                   | ✅      |
 | 21   | I8: Verify migration in dev                   | ✅      |
 | 22   | I9: Remove `@EnableScheduling`                | ✅      |
-| 23   | Verify architecture document is updated       | ⬜      |
+| 23   | Verify architecture document is updated       | Moved  |
