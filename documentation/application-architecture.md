@@ -1,7 +1,8 @@
 # Application architecture
 
 This document describes the architecture of `flex-arbeidssokerregister-oppdatering` and how data flows through it.
-All content comes from the code and configuration in this repository.
+All content comes from the code and configuration in this repository. The exception is section 2.9. It describes the
+behavior of `sykepengesoknad-backend`, which the flows in this service depend on.
 
 ## 1. Overview
 
@@ -55,6 +56,16 @@ These rules apply to all Kafka consumers. Source: `KafkaConfig`, `KafkaErrorHand
   acknowledging the record or advancing the committed offset past it.
   A deserialization error must be investigated. The developers monitor Kafka consumption and the error logs,
   which include the topic, partition and offset.
+- `SykepengesoknadService.behandleSoknad` and `ArbeidssokerperiodeService.behandlePeriode` call
+  `ArbeidssokerperiodeRepository.lockForFnr` first in the transaction. The call takes a PostgreSQL transaction-scoped
+  advisory lock (`pg_advisory_xact_lock`) on the hash of the `fnr`. PostgreSQL releases the lock at commit or rollback.
+  - The lock makes Flows A to E run in sequence for one person. Reason: `save` writes all columns, and the entity has
+    no `@Version`.
+  - `behandleSoknad` takes the lock only for søknader that it processes (FTA with status FREMTIDIG, SENDT or
+    UTGAATT). It takes the lock before the `ignorerArbeidssokerregister` check.
+  - Flow A takes the lock before it calls Arbeidssøkerregisteret. A Flow E record for the same person waits for the
+    Flow A commit, and then finds the new row.
+  - Flows F and G do not take the lock.
 
 ### 2.1 Flow A: New vedtaksperiode (søknad with status FREMTIDIG)
 
@@ -65,12 +76,13 @@ These rules apply to all Kafka consumers. Source: `KafkaConfig`, `KafkaErrorHand
 
 1. `SykepengesoknadListener.listen` parses the JSON value to `SykepengesoknadDTO`. The parse is outside the
    `try` block.
-2. `SykepengesoknadService.behandleSoknad` starts a database transaction (`@Transactional`) and selects Flow A.
+2. `SykepengesoknadService.behandleSoknad` starts a database transaction (`@Transactional`), takes the lock
+   (section 2.0) and selects Flow A.
 3. `SykepengesoknadService.behandleVedtaksperiode` stops if `ignorerArbeidssokerregister == true`.
 4. `SykepengesoknadService.tilVedtaksperiode` builds a `FriskTilArbeidVedtaksperiode`. It parses
    `friskTilArbeidVedtakPeriode` (a JSON string) to `fom` and `tom`. It requires `friskTilArbeidVedtakId`.
 5. `SykepengesoknadService.erNyVedtaksperiode` reads `arbeidssokerperiode` by `vedtaksperiode_id`. The flow stops if a
-   row exists.
+   row exists. Thus only the first FREMTIDIG søknad for a vedtaksperiode has an effect (section 2.9).
 6. `KafkaKeyGeneratorClient.hentKafkaKey` gets the Kafka record key for the `fnr`.
 7. `ArbeidssokerregisterClient.hentSisteArbeidssokerperiode` gets the latest period in Arbeidssøkerregisteret.
 8. `SykepengesoknadService` requires exactly one period. Zero or more than one period throws
@@ -96,7 +108,7 @@ transaction rolls back. See section 2.0 for the retry behavior.
 **Steps:**
 
 1. `SykepengesoknadListener.listen` parses the record and calls `SykepengesoknadService.behandleSoknad` (transaction
-   start).
+   start and lock).
 2. `SykepengesoknadService.behandleBekreftelse` stops if `ignorerArbeidssokerregister == true`.
 3. `SykepengesoknadService.behandleBekreftelse` stops if `korrigerer != null`.
 4. `ArbeidssokerperiodeRepository.findByVedtaksperiodeId` reads the `arbeidssokerperiode` for
@@ -123,7 +135,8 @@ one `Bekreftelse`.
 back. See section 2.0.
 
 Flow B does not check `sendt_avsluttet` or `avsluttet_mottatt`. This is a design decision. Reason: when a søknad stops
-the vedtaksperiode, `sykepengesoknad-backend` deletes the later søknader in it. No later SENDT søknad comes.
+the vedtaksperiode, `sykepengesoknad-backend` deletes the later søknader in it. No later SENDT søknad comes, until
+`sykepengesoknad-backend` makes the søknader again (section 2.9).
 
 Flow B sends `fortsattArbeidssoker = true` when a søknad that is not avsluttende has no answer. This is a design
 decision. Reason: a manual change of the vedtaksperiode after the søknad and its questions were made can cause the
@@ -137,7 +150,7 @@ missing answer.
 **Steps:**
 
 1. `SykepengesoknadListener.listen` parses the record and calls `SykepengesoknadService.behandleSoknad` (transaction
-   start).
+   start and lock).
 2. `SykepengesoknadService.behandleUtgattSoknad` reads all `arbeidssokerperiode` rows for the `fnr`.
 3. `SykepengesoknadService` keeps rows with `sendt_avsluttet IS NULL`.
 4. For each row, `lagreAvsluttetAarsak` updates `sendt_avsluttet = now` and `avsluttet_aarsak = UTGAATT`.
@@ -160,7 +173,8 @@ Søknader with other types or statuses are acknowledged and ignored (`behandleSo
 **Steps:**
 
 1. `ArbeidssokerperiodeListener.listen` receives the Avro `Periode` and calls
-   `ArbeidssokerperiodeService.behandlePeriode` (transaction start).
+   `ArbeidssokerperiodeService.behandlePeriode` (transaction start and
+   lock).
 2. `ArbeidssokerperiodeService.finnRestartbarArbeidssokerperiode` reads all rows for `identitetsnummer`. It selects the
    row with the latest `vedtaksperiode_tom`. It never restarts an older row. This is a design decision.
 3. `ArbeidssokerperiodeService.aarsakTilAtIkkeRestartbar` checks the row in this order. The first match stops the flow
@@ -187,7 +201,8 @@ Søknader with other types or statuses are acknowledged and ignored (`behandleSo
 
 **Steps:**
 
-1. `ArbeidssokerperiodeListener.listen` calls `ArbeidssokerperiodeService.behandlePeriode` (transaction start).
+1. `ArbeidssokerperiodeListener.listen` calls `ArbeidssokerperiodeService.behandlePeriode` (transaction start and
+   lock).
 2. `ArbeidssokerperiodeRepository.findByArbeidssokerregisterperiodeId` reads all rows with
    `arbeidssokerregisterperiode_id = Periode.id`.
 3. `ArbeidssokerperiodeService` keeps rows with `avsluttet_mottatt IS NULL`.
@@ -252,7 +267,8 @@ saved row in place.
   the partitions, and each partition has one thread. Order for one key is kept.
 - `SykepengesoknadListener` has one consumer thread. This service does not read the key on `flex.sykepengesoknad`. Order
   for one person depends on the producer key, which this repository does not show.
-- No order exists between the two input topics. The two listeners run on separate threads.
+- No order exists between the two input topics. The two listeners run on separate threads. The lock (section 2.0)
+  makes the records for one person run in sequence, but it does not set their order.
 - Flow B needs the row from Flow A. If a SENDT søknad comes first, Flow B throws and retries (production) or skips
   (dev). This does not occur in practice. A søknad has status FREMTIDIG days before it can be SENDT.
 - `flex.arbeidssokerregister-start-stopp-topic` has 1 partition. All Start/Stopp messages have one total order.
@@ -281,6 +297,41 @@ saved row in place.
   the database without a PaaVegneAv `Start`. An id that is not a UUID is saved, and then the producer throws.
   `tasks/restart-paa-vegne-av-from-new-applications.md` (I4) describes the fix.
 
+### 2.9 Behavior of sykepengesoknad-backend
+
+This section describes how `sykepengesoknad-backend` makes the FTA søknader that this service reads. The facts come
+from the Flex team, not from the code in this repository. The flows in this service depend on them.
+
+**Vedtaksperiode and søknader:**
+
+- `sykepengesoknad-backend` receives an FTA vedtak with a `fom` and a `tom`. The vedtak gives the vedtaksperiode.
+- Two FTA vedtaksperioder for one person do not overlap.
+- `sykepengesoknad-backend` makes one søknad for each 14 days in the vedtaksperiode. It makes and publishes all
+  søknader at the same time, each with status FREMTIDIG.
+- A søknad changes from FREMTIDIG to NY when the user can submit it, and from NY to SENDT when the user submits it.
+  This service ignores NY.
+- Flow A acts only on the first FREMTIDIG søknad for a vedtaksperiode. It ignores all later FREMTIDIG søknader for the
+  same vedtaksperiode (`erNyVedtaksperiode`).
+
+**Deleted and recreated søknader:**
+
+| Event                                                                 | Effect in `sykepengesoknad-backend`                                              | Handling in this service today                                                  |
+|-----------------------------------------------------------------------|----------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| A registry period ends (`STOPP` from Flow E)                          | It deletes the søknader after the end date.                                      | Flow E.                                                                         |
+| A registry period starts again (`START` from Flow D)                  | It makes the deleted søknader again, with new ids and status FREMTIDIG.          | Flow D sends PaaVegneAv `Start`. Flow A ignores the new FREMTIDIG søknader.     |
+| A user answers `fortsattArbeidssoker = false` in a SENDT søknad       | It deletes the later søknader in the vedtaksperiode.                             | Flow B sends PaaVegneAv `Stopp` with `AvsluttetAarsak.BRUKER`.                   |
+| A korrigerende søknad changes the answer to `fortsattArbeidssoker = true` | It makes the deleted søknader again, with new ids and status FREMTIDIG.      | Flow B ignores the korrigerende søknad. Flow A ignores the new FREMTIDIG søknader. No PaaVegneAv `Start` is sent. |
+| An administrator deletes a søknad and processes the vedtaksperiode again | It makes new søknader with new ids and status FREMTIDIG.                      | Flow A ignores the new FREMTIDIG søknader. No PaaVegneAv `Start` is sent, also after a `BRUKER` stop. |
+
+- A korrigerende søknad is a new søknad with a new id. `korrigerer` holds the id of the søknad that it corrects.
+- `sykepengesoknad-backend` does not publish the draft of a korrigerende søknad (`UTKAST_TIL_KORRIGERING`). The first
+  record of a korrigerende søknad on `flex.sykepengesoknad` has status SENDT.
+- `sykepengesoknad-backend` makes the søknader again when the korrigerende søknad is SENDT. The korrigerende søknad
+  therefore comes before the new FREMTIDIG søknader.
+- A new FREMTIDIG søknad for a known vedtaksperiode does not tell why `sykepengesoknad-backend` made it. Without a
+  recorded stop, no action is necessary. `tasks/restart-paa-vegne-av-from-new-applications.md` describes the handling
+  of new søknader after a stop.
+
 ## 3. Data stores
 
 The database is PostgreSQL (Cloud SQL) with Flyway migrations in `src/main/resources/db/migration`. Access goes
@@ -304,15 +355,12 @@ The table `vedtaksperiode_exception` (V15) was dropped in V19. No code uses it.
 default value, so `Periodebekreftelse.avsluttendeSoknad` is `false` for these rows. `flex-internal-frontend` handles
 this.
 
-Flyway does not run `V27__slett_bigquery_datastream_grants.sql`, because the name starts with a lowercase `v`.
-`tasks/fix-architecture-review-issues.md` (I8) describes the fix.
-
 **Transaction boundaries:**
 
 - `SykepengesoknadService.behandleSoknad`: one transaction for each `flex.sykepengesoknad` record.
 - `ArbeidssokerperiodeService.behandlePeriode`: one transaction for each `paw.arbeidssokerperioder-v1` record.
 - `FlexInternalController` and `TestdataResetListener`: no surrounding transaction.
-- HTTP calls in Flow A run inside the open database transaction.
+- HTTP calls in Flow A run inside the open database transaction and hold the lock (section 2.0).
 
 ## 4. External integrations
 
@@ -419,7 +467,7 @@ No flow updates a `periodebekreftelse` row after insert. Flow G deletes rows.
 28. This service is the only writer to its database. **(inferred)** No other writer appears in the configuration.
 29. Arbeidssøkerregisteret owns the period state. This service only mirrors it in `arbeidssokerregisterperiode_id`, `avsluttet_mottatt` and `avsluttet_tidspunkt`. **(inferred)**
 30. Listeners call services. Services call repositories, producers and clients. **(inferred)** No architecture test exists. `FlexInternalController` calls repositories directly.
-31. Only one writer updates an `arbeidssokerperiode` row at a time. **(inferred)** The entity has no `@Version`. `save` writes all columns. Nothing enforces the rule. `tasks/fix-architecture-review-issues.md` (I6) describes the fix.
+31. In Flows A to E, only one transaction reads and writes the `arbeidssokerperiode` rows for a person at a time. **(verified)** `lockForFnr` first in `behandleSoknad` and `behandlePeriode`. Flow F does not take the lock, and can overwrite a concurrent update. `tasks/restart-paa-vegne-av-from-new-applications.md` (I6) describes the fix.
 
 ## 7. Glossary
 
@@ -431,8 +479,8 @@ No flow updates a `periodebekreftelse` row after insert. Flow G deletes rows.
 | Friskmeldt til arbeidsformidling (FTA) | A sykepenger scheme for people who are fit for work and look for a job. Søknad type `FRISKMELDT_TIL_ARBEIDSFORMIDLING`.                        |
 | Vedtaksperiode                    | The FTA decision period. Fields `friskTilArbeidVedtakId` and `friskTilArbeidVedtakPeriode` on the søknad.                                           |
 | Søknad (sykepengesøknad)          | A `SykepengesoknadDTO` on `flex.sykepengesoknad`.                                                                                                    |
-| FREMTIDIG / SENDT / UTGAATT       | Søknad statuses: future, submitted and expired.                                                                                                      |
-| Korrigerende søknad               | A søknad that corrects an earlier one (`korrigerer != null`).                                                                                        |
+| FREMTIDIG / NY / SENDT / UTGAATT  | Søknad statuses: future, ready to submit, submitted and expired. This service processes FREMTIDIG, SENDT and UTGAATT.                                |
+| Korrigerende søknad               | A søknad that corrects an earlier one (`korrigerer != null`). It has a new id. Its first record has status SENDT.                                    |
 | Avsluttende søknad                | A søknad where `tom` equals `vedtaksperiode_tom`. It is the last søknad in the vedtaksperiode.                                                      |
 | `ignorerArbeidssokerregister`     | A søknad flag. When true, Flows A and B do nothing.                                                                                                 |
 | PaaVegneAv                        | A message that tells Arbeidssøkerregisteret that this service sends Bekreftelser on behalf of the person (`Start`) or stops doing so (`Stopp`).       |
@@ -440,6 +488,7 @@ No flow updates a `periodebekreftelse` row after insert. Flow G deletes rows.
 | Periodebekreftelse                | A row in `periodebekreftelse`. It records the answers from one SENDT søknad.                                                                        |
 | StartStoppMelding                 | A JSON message to `sykepengesoknad-backend` that says a registry period started (`START`) or ended (`STOPP`).                                        |
 | Restart                           | Flow D. It moves an `arbeidssokerperiode` to a new registry period after the old one ended.                                                         |
+| Lock                              | The advisory lock from `ArbeidssokerperiodeRepository.lockForFnr`. It makes the transactions for one `fnr` run in sequence.                           |
 | `AvsluttetAarsak`                 | Why a PaaVegneAv `Stopp` was sent: `BRUKER`, `AVSLUTTET_PERIODE` or `UTGAATT`.                                                                       |
 | `kafka_record_key`                | The `Long` key from `paw-kafka-key-generator` for a person. PAW topics use it as the Kafka-key.                                                     |
 | graceMS                           | The grace period in the PaaVegneAv `Start`: milliseconds from `vedtaksperiode_tom + 1 day` to 4 months later (`beregnGraceMS`).                     |
