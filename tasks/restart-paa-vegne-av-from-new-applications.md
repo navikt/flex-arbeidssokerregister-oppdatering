@@ -8,8 +8,7 @@ vedtaksperiode again (`documentation/application-architecture.md`, section 2.9).
 `SykepengesoknadService.behandleBekreftelse` ignores korrigerende søknader, and `behandleVedtaksperiode` ignores
 FREMTIDIG søknader for a known vedtaksperiode. Thus no PaaVegneAv `Start` is sent, and an administrator must use Flow F.
 A korrigerende søknad that changes the answer to "No" is also ignored, so the responsibility is not stopped.
-Flow D sends a restart `Start` with the full grace duration, and in Flow F, `oppdater-arbeidssokerperiode-id` and
-`oppdater-tom` have the issues I4, I5 and I6.
+In Flow F, `oppdater-arbeidssokerperiode-id` and `oppdater-tom` have the issues I4, I5 and I6.
 
 ## Goal
 
@@ -23,9 +22,9 @@ Flow D sends a restart `Start` with the full grace duration, and in Flow F, `opp
 - A restart from a søknad must only occur when the registry period is live: `avsluttetMottatt` is null, and
   `ArbeidssokerregisterClient` returns exactly one active period with the stored id.
 - A successful restart must set `sendtPaaVegneAv` and clear `sendtAvsluttet` and `avsluttetAarsak`.
-- Flow D must keep its guards, its PaaVegneAv `Start` and its `StartStoppMelding`.
-- Flow D and restarts from søknader must use the remaining grace before the fixed deadline (step 4). At or after the
-  deadline, they must send no PaaVegneAv `Start`.
+- Flow D must keep its guards, its PaaVegneAv `Start`, its grace and its `StartStoppMelding`.
+- Each PaaVegneAv `Start` from a restart must use the full grace:
+  `beregnGraceMS(vedtaksperiodeTom, SOKNAD_DEAKTIVERES_ETTER_MAANEDER)`, as in Flow A.
 - `AvsluttetAarsak.AVSLUTTET_PERIODE` and `AvsluttetAarsak.UTGAATT` must stay terminal. No søknad restarts them.
 - First-time starts in Flow A, and SENDT handling of søknader that are not korrigerende, must keep their current
   behavior.
@@ -42,8 +41,6 @@ Flow D sends a restart `Start` with the full grace duration, and in Flow F, `opp
 
 - In scope: `SykepengesoknadService.behandleVedtaksperiode`, `behandleBekreftelse` and a new restart method that they
   share.
-- In scope: a remaining-grace calculation beside `beregnGraceMS`, and its use in
-  `ArbeidssokerperiodeService.restartArbeidssokerperiode`.
 - In scope: `FlexInternalController.updateArbeidssokerperiodeId`, `FlexInternalController.updateVedtaksperiodeTom` and
   new `@Transactional` service methods for them.
 - In scope: affected tests and `documentation/application-architecture.md`.
@@ -51,7 +48,8 @@ Flow D sends a restart `Start` with the full grace duration, and in Flow F, `opp
   `SykepengesoknadDTO.opprettet` give the necessary state.
 - Out of scope: tracking of processed FREMTIDIG søknad ids. The `opprettet` condition ignores søknader from before the
   stop, also when they are delivered again.
-- Out of scope: changes to the Flow D guards, including the latest-row and four-month guards.
+- Out of scope: changes to Flow D, including the latest-row and four-month guards and the grace.
+- Out of scope: a remaining-grace calculation. All restarts use the full grace (see Notes).
 - Out of scope: a restart after a `BRUKER` stop when the registry period has also ended. Flow D does not restart a row
   with `sendtAvsluttet`, and a søknad finds no live period. An administrator uses Flow F.
 - Out of scope: korrigerende søknader without a `periodebekreftelse` for `korrigerer`. They are logged and ignored, as
@@ -71,13 +69,14 @@ FREMTIDIG søknader. Compare it with the `periodebekreftelse` of the søknad tha
 A new FREMTIDIG søknad after a `BRUKER` stop is the fallback signal. It covers the administrator reprocessing and the
 cases where the korrigerende søknad could not restart.
 Flow D keeps its `Start`, because a registry restart sometimes makes no new FREMTIDIG søknad.
+All restarts use the full grace from `beregnGraceMS`, so no restart needs a new grace calculation.
 All paths run inside the existing transaction and lock, so a send failure rolls back the state change.
 
 ## Steps
 
 1. Add a restart method to `SykepengesoknadService`. It checks that the registry period is live, sends PaaVegneAv
-   `Start` with the remaining grace, and saves the row with `sendtPaaVegneAv` set and the `BRUKER` stop fields cleared.
-   If the registry period is not live, or the deadline has passed, it logs a warning and changes nothing.
+   `Start` with the full grace, and saves the row with `sendtPaaVegneAv` set and the `BRUKER` stop fields cleared.
+   If the registry period is not live, it logs a warning and changes nothing.
 2. Change `SykepengesoknadService.behandleVedtaksperiode`. For a known vedtaksperiode, call the restart method only
    when `avsluttetAarsak == BRUKER` and `opprettet` (Europe/Oslo) is after `sendtAvsluttet`.
 3. Change `SykepengesoknadService.behandleBekreftelse` for korrigerende søknader:
@@ -90,35 +89,26 @@ All paths run inside the existing transaction and lock, so a send failure rolls 
       the restart succeeds, send a `Bekreftelse` for the korrigerende søknad.
    6. If the answer changes from not `false` to `false` and the responsibility is active, save `BRUKER` with
       `lagreAvsluttetAarsak` and send PaaVegneAv `Stopp`.
-4. Add a remaining-grace calculation beside `beregnGraceMS`. The deadline is
-   `vedtaksperiodeTom.plusDays(1).plusMonths(4)` at the start of the day in `Europe/Oslo`. The result is
-   `max(0, deadline - restartTime - 14 days)` in milliseconds. Use one captured restart time for the calculation and
-   for `sendtPaaVegneAv`.
-5. Use the remaining grace in `ArbeidssokerperiodeService.restartArbeidssokerperiode`. At or after the deadline, update
-   the row and send the `StartStoppMelding`, but send no PaaVegneAv `Start`.
-6. Move the Flow F changes into `@Transactional` service methods (I4, I5, I6). Each method takes `lockForFnr` for the
+4. Move the Flow F changes into `@Transactional` service methods (I4, I5, I6). Each method takes `lockForFnr` for the
    `fnr` of the row, and then reads the row again. Both methods use `beregnGraceMS` with the stored or new
    `vedtaksperiodeTom`.
-7. Add focused regression cases:
+5. Add focused regression cases:
    - `PeriodebekreftelseIntegrationTest`: "No" to "Yes" after `BRUKER`, "Yes" to "No", unchanged answer, avsluttende
      korrigerende søknad, missing original `periodebekreftelse`, a correction of a correction, a registry period that
-     is not live, and rollback after a failed send.
+     is not live, and rollback after a failed send. The restart case must assert the full grace.
    - `VedtaksperiodeIntegrationTest`: a new FREMTIDIG søknad after `BRUKER`, a søknad from before the stop, an active
      row, `AVSLUTTET_PERIODE`, `UTGAATT`, a registry end, and a FREMTIDIG søknad after a correction restart.
-   - `ArbeidssokerperiodeServiceIntegrationTest`: Flow D sends `Start` with the remaining grace, and sends no `Start`
-     after the deadline.
-   - `BeregnGraceMSTest`: late restarts, deadline limits, zero grace, month ends and daylight saving time.
    - `FlexInternalControllerIntegrationTest` and `ArbeidssokerperiodeLockIntegrationTest`: I4, I5 and I6.
-8. Update `documentation/application-architecture.md`. Change Flows A, B, D and F, sections 2.8, 2.9 and 5,
+6. Update `documentation/application-architecture.md`. Change Flows A, B and F, sections 2.8, 2.9 and 5,
    invariants 16, 24 and 31, and the glossary.
    Invariant 16 must say that a korrigerende søknad sends a message only when it changes the answer on a søknad that
    is not avsluttende.
    Invariant 24 must say that each restart sets `sendt_paavegneav` and clears the stop fields that apply.
-9. Run the affected tests and `./gradlew ktlintCheck`. Follow `.github/instructions/tests.instructions.md`.
-   Expected result: all cases from step 7 pass, and the existing tests pass without changes to their expected
+7. Run the affected tests and `./gradlew ktlintCheck`. Follow `.github/instructions/tests.instructions.md`.
+   Expected result: all cases from step 5 pass, and the existing tests pass without changes to their expected
    results.
-10. Deploy the application through the existing deployment process. Expected result: korrigerende søknader and new
-    FREMTIDIG søknader after a `BRUKER` stop send PaaVegneAv `Start`, and Flow D continues to forward `START`.
+8. Deploy the application through the existing deployment process. Expected result: korrigerende søknader and new
+   FREMTIDIG søknader after a `BRUKER` stop send PaaVegneAv `Start`, and Flow D continues to forward `START`.
 
 ## Notes
 
@@ -131,7 +121,11 @@ All paths run inside the existing transaction and lock, so a send failure rolls 
 - The user approved the changes to invariants 16 and 24.
 - A `BRUKER` stop is recorded only for the row of the vedtaksperiode. A new vedtaksperiode makes a new row through
   Flow A, as today.
-- Four calendar months differs from 12 weeks. Use calendar months for the deadline.
+- All restarts use the full grace from `beregnGraceMS`, as Flow A does (user decision). Reasons: PAW gives little
+  attention to `graceMs`, and a new søknad is valid for 4 months before it expires. A fixed grace also removes the
+  need for a remaining-grace calculation.
+- A late restart, for example from a late korrigerende søknad, gives a grace that ends after the original 4-month
+  limit for the vedtaksperiode. This is accepted, because PAW gives little attention to `graceMs`.
 - PAW matches on the registry period id. A new PaaVegneAv `Start` from the same `loesning` replaces the old one.
 - A manual id update starts responsibility also after `AVSLUTTET_PERIODE` or `UTGAATT`, as it does today. An
   administrator uses it deliberately.
@@ -147,10 +141,8 @@ Replace ⬜ with ✅ when a step is done.
 | 1    | Add shared restart method                    | ⬜      |
 | 2    | Restart from new FREMTIDIG søknader          | ⬜      |
 | 3    | Handle korrigerende søknader                 | ⬜      |
-| 4    | Calculate remaining grace                    | ⬜      |
-| 5    | Use remaining grace in Flow D                | ⬜      |
-| 6    | Make Flow F transactional and locked         | ⬜      |
-| 7    | Add focused regression cases                 | ⬜      |
-| 8    | Update application architecture              | ⬜      |
-| 9    | Verify affected behavior                     | ⬜      |
-| 10   | Deploy the application                       | ⬜      |
+| 4    | Make Flow F transactional and locked         | ⬜      |
+| 5    | Add focused regression cases                 | ⬜      |
+| 6    | Update application architecture              | ⬜      |
+| 7    | Verify affected behavior                     | ⬜      |
+| 8    | Deploy the application                       | ⬜      |
