@@ -4,10 +4,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
-    id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     id("avro-codegen")
-    kotlin("plugin.spring") version "2.4.10"
-    kotlin("jvm") version "2.4.10"
+    kotlin("plugin.spring") version "2.5.0"
+    kotlin("jvm") version "2.5.0"
 }
 
 group = "no.nav.helse.flex"
@@ -25,7 +25,7 @@ repositories {
     }
 }
 
-val tokenSupportVersion = "7.1.0"
+val tokenSupportVersion = "7.1.3"
 val mockWebServerVersion = "5.5.1"
 val testContainersVersion = "2.0.5"
 val logstashLogbackEncoderVersion = "9.0"
@@ -75,6 +75,15 @@ dependencies {
     testImplementation("no.nav.security:token-validation-spring-test:$tokenSupportVersion")
     testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
     testImplementation("org.awaitility:awaitility")
+}
+
+configurations.named("ktlint") {
+    resolutionStrategy.eachDependency {
+        // Midlertidig override som bruker Kotlin-compileren ktlint ber om frem til ktlint støtter Kotlin 2.5.x.
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-compiler-embeddable") {
+            requested.version?.let { useVersion(it) }
+        }
+    }
 }
 
 kotlin {
