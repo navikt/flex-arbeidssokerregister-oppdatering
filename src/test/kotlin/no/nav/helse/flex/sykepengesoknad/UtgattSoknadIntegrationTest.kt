@@ -2,6 +2,7 @@ package no.nav.helse.flex.sykepengesoknad
 
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import no.nav.helse.flex.FNR
 import no.nav.helse.flex.FellesTestOppsett
 import no.nav.helse.flex.VEDTAKSPERIODE_ID
@@ -65,7 +66,9 @@ class UtgattSoknadIntegrationTest : FellesTestOppsett() {
             it.avsluttetAarsak shouldBe AvsluttetAarsak.UTGAATT
         }
 
-        paaVegneAvConsumer.fetchRecords(Duration.ofSeconds(1)).single()
+        paaVegneAvConsumer.fetchRecords(Duration.ofSeconds(1)).single().also {
+            it.value().handling.shouldBeInstanceOf<Stopp>()
+        }
     }
 
     @Test
