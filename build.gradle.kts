@@ -77,15 +77,6 @@ dependencies {
     testImplementation("org.awaitility:awaitility")
 }
 
-configurations.named("ktlint") {
-    resolutionStrategy.eachDependency {
-        // Midlertidig override som bruker Kotlin-compileren ktlint ber om frem til ktlint støtter Kotlin 2.5.x.
-        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-compiler-embeddable") {
-            requested.version?.let { useVersion(it) }
-        }
-    }
-}
-
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_25)
@@ -94,6 +85,10 @@ kotlin {
             allWarningsAsErrors.set(true)
         }
     }
+}
+
+ktlint {
+    version.set("2.0.0")
 }
 
 tasks {
