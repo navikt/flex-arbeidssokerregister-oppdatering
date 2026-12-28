@@ -51,7 +51,10 @@ class ArbeidssokerperiodeService(
                 .maxByOrNull { it.vedtaksperiodeTom } ?: return null
 
         return when (val aarsak = sisteArbeidssokerperiode.aarsakTilAtIkkeRestartbar(arbeidssokerregisterPeriode)) {
-            null -> sisteArbeidssokerperiode
+            null -> {
+                sisteArbeidssokerperiode
+            }
+
             else -> {
                 log.info(
                     "Mottok ny periode i arbeidssøkerregisteret: ${arbeidssokerregisterPeriode.id}, men  " +
